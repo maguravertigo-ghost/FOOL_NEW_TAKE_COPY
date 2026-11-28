@@ -98,6 +98,26 @@ export class AI {
     return cost;
   }
 
+  /** Public table cards can be worth taking when they strengthen rank groups. */
+  _takeCollectionValue(unbeaten) {
+    const counts = this.rankCountMap();
+    const available = new Map();
+    for (const pair of this.table || []) {
+      if (pair.atk) available.set(pair.atk.data.rank, (available.get(pair.atk.data.rank) || 0) + 1);
+      if (pair.def) available.set(pair.def.data.rank, (available.get(pair.def.data.rank) || 0) + 1);
+    }
+    // Unbeaten attack cards are already included in table. Reward ranks that
+    // complete pairs/triples, but do not treat every taken card as a bonus.
+    let value = 0;
+    for (const [rank, count] of available) {
+      const held = counts[rank] || 0;
+      if (held >= 3) continue;
+      const useful = Math.min(count, 3 - held);
+      if (useful > 0) value += (held >= 2 ? 2.6 : held === 1 ? 1.8 : 0.35) + (useful - 1) * 0.8;
+    }
+    return Math.min(value, 5.5);
+  }
+
   /** Change expert posture from public game state, not hidden card identities. */
   _expertTactic() {
     if (this.deckLeft <= 6) return 'endgame';
@@ -400,8 +420,14 @@ export class AI {
         const trumpsInHand = this.hand.filter(c => this.isTrump(c)).length;
 
         if (nonT.length && (this.level >= 3 || Math.random() < 0.75)) {
-          nonT.sort((a, b) => this.attackValue(a) - this.attackValue(b));
-          return { type: 'translate', card: nonT[0] };
+          nonT.sort((a, b) => this._cardResourceCost(a) - this._cardResourceCost(b));
+          const bestTransfer = nonT[0];
+          // Expert does not translate automatically: avoid spending a valuable
+          // card or breaking a useful rank group merely to extend the attack.
+          if (this.level < 3 || (this._cardResourceCost(bestTransfer) <= 3.6 &&
+              this._takeCollectionValue(unbeaten) < 2.5)) {
+            return { type: 'translate', card: bestTransfer };
+          }
         }
 
         if (trumps.length && trumpsInHand >= 3 && this.level >= 2) {
@@ -470,9 +496,10 @@ export class AI {
       // cost of taking. It no longer takes merely because one or two trumps
       // are involved, and protects a near-empty hand in the endgame.
       const defenseCost = plan.reduce((sum, item) => sum + this._cardResourceCost(item.def), 0);
-      let takeCost = 7.0 + plan.length * 1.5;
+      // Taking is a strategic option, not a failure state: the expert may keep
+      // its strong cards and collect matching ranks from the visible table.
+      let takeCost = 6.5 + plan.length * 1.2 - this._takeCollectionValue(unbeaten);
       if (this.playerHandSize <= 2) takeCost += 2.4;
-      if (this.deckLeft === 0 && this.hand.length <= this.playerHandSize + 1) takeCost += 2.0;
       if (this.hand.length <= 2) takeCost += 1.5;
       if (defenseCost > takeCost) return { type: 'take' };
     }

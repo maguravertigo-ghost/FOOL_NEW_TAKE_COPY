@@ -398,6 +398,14 @@ await step('expert AI counts public discards and does not peek at hidden cards',
     throw new Error('expert took a single beatable attack instead of defending with one trump');
   }
 
+  // A rank group can make taking better than spending a valuable trump.
+  defenseSession.round.table = [{ atk: makeCard('K', 'clubs'), def: null }];
+  defenseSession.app.accordionCpu.cards = [makeCard('K', 'diamonds'), makeCard('K', 'spades'), makeCard('A', 'hearts')];
+  defenseSession._totalRemaining = () => 12;
+  if (new AI(defenseSession, { level: 3 })._decideDefense().type !== 'take') {
+    throw new Error('expert spent a trump instead of collecting a matching third king');
+  }
+
   const originalRandom = Math.random;
   try {
     Math.random = () => 0.5;
