@@ -42,6 +42,10 @@ export class AI {
     // Cards in the discard pile were visible before they were turned face-down.
     for (const c of this.s.discardPile || []) seen.add(c.data.rank + c.data.suit);
 
+    // Cards acquired by taking the table remain known while held by the
+    // opponent, even though they are no longer visible on the table.
+    for (const key of this.s.publiclyKnownPlayerCards || []) seen.add(key);
+
     // The trump card is public from the start, even while it remains under the stock.
     if (this.s.trumpCard) seen.add(this.s.trumpCard.data.rank + this.s.trumpCard.data.suit);
     return seen;
@@ -61,8 +65,17 @@ export class AI {
 
   /** Probability the hidden opponent hand contains at least one legal beater. */
   _probabilityOpponentHas(predicate) {
+    const knownKeys = [...(this.s.publiclyKnownPlayerCards || [])];
+    const knownMatch = knownKeys.some(key => {
+      const suit = SUITS.find(item => key.endsWith(item));
+      if (!suit) return false;
+      return predicate({ rank: key.slice(0, -suit.length), suit });
+    });
+    if (knownMatch) return 1;
+
     const unseen = this._getUnseenCards();
-    const handSize = Math.min(this.playerHandSize, unseen.length);
+    const hiddenHandSize = Math.max(0, this.playerHandSize - knownKeys.length);
+    const handSize = Math.min(hiddenHandSize, unseen.length);
     if (!handSize || !unseen.length) return 0;
     const matches = unseen.reduce((n, data) => n + (predicate(data) ? 1 : 0), 0);
     if (!matches) return 0;

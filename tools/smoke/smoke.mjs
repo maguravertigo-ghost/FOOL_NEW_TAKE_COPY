@@ -375,6 +375,20 @@ await step('expert AI counts public discards and does not peek at hidden cards',
   session.discardPile = [];
   if (expert._getUnseenCards().length !== RANKS_52.length * SUITS.length) throw new Error('52-card unseen-card set is incomplete');
 
+  const knownPlayerCard = makeCard('K', 'diamonds');
+  const ledgerSession = {
+    deckSize: 36, trump: 'hearts', trumpCard: null, discardPile: [], translateMode: false,
+    publiclyKnownPlayerCards: new Set(['Kdiamonds']),
+    round: { phase: 'D_ACT', anyBeaten: false, table: [] },
+    app: { accordionCpu: { cards: [] }, accordionPlayer: { cards: [knownPlayerCard, makeCard('Q', 'clubs')] } },
+    _totalRemaining: () => 12, _defenderHandSize: () => 2,
+  };
+  const ledgerAI = new AI(ledgerSession, { level: 3 });
+  if (ledgerAI._getUnseenCards().some(card => card.rank === 'K' && card.suit === 'diamonds') ||
+      ledgerAI._probabilityOpponentHas(card => card.rank === 'K' && card.suit === 'diamonds') !== 1) {
+    throw new Error('expert forgot a publicly revealed card while the opponent holds it');
+  }
+
   const defenseSession = {
     deckSize: 36, trump: 'hearts', trumpCard: null, discardPile: [], translateMode: false,
     round: { phase: 'D_ACT', anyBeaten: false, table: [{ atk: makeCard('6', 'clubs'), def: null }] },

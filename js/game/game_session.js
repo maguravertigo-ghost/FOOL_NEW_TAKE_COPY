@@ -72,6 +72,10 @@ export class GameSession {
       ? translateMode
       : (SceneLayout.config.translateMode !== false);
 	this.mode = this.translateMode ? 'perevodnoy' : 'podkidnoy';
+
+    // Publicly revealed cards taken by the player remain known to the AI
+    // until that player plays them again.
+    this.publiclyKnownPlayerCards = new Set();
 	
 	    // AI
     this.ai = new AI(this, { level: GameSettings.aiLevel || 2 });
@@ -1733,6 +1737,7 @@ el.querySelector('[data-action="ad"]').addEventListener('click', async () => {
       return;
     }
 
+    if (byWho === 'player') this._forgetPublicPlayerCard(card);
     this._recordDevMove(dumpMode ? 'dump' : 'attack', byWho, card, { dumpMode });
     const slotM = this.markers.get(`table_atk_${idx}`);
     const acc = byWho === 'player' ? this.app.accordionPlayer : this.app.accordionCpu;
@@ -1791,6 +1796,7 @@ el.querySelector('[data-action="ad"]').addEventListener('click', async () => {
 
   async _playDefenseCard(card, pairIdx, byWho) {
     const r = this.round;
+    if (byWho === 'player') this._forgetPublicPlayerCard(card);
     this._recordDevMove('defense', byWho, card, { pairIdx, attackCard: this.round.table[pairIdx]?.atk?.data?.rank + this.round.table[pairIdx]?.atk?.data?.suit });
     const slotM = this.markers.get(`table_def_${pairIdx}`);
     const acc = byWho === 'player' ? this.app.accordionPlayer : this.app.accordionCpu;
@@ -1876,6 +1882,7 @@ if (!stillUnbeaten && r.table.length >= 6) {
     }
     const r = this.round;
     const idx = r.table.length;
+    if (byWho === 'player') this._forgetPublicPlayerCard(card);
     this._recordDevMove('translate', byWho, card);
     const slotM = this.markers.get(`table_atk_${idx}`);
     const acc = byWho === 'player' ? this.app.accordionPlayer : this.app.accordionCpu;
@@ -1916,6 +1923,13 @@ card.setZIndex(1500);
 
 	_defenderTake(side) {
 	  const r = this.round;
+      if (side === 'player') {
+        for (const pair of r.table || []) {
+          for (const card of [pair.atk, pair.def]) {
+            if (card) this.publiclyKnownPlayerCards?.add(card.data.rank + card.data.suit);
+          }
+        }
+      }
       this._recordDevMove('take', side);
 	  console.log(`[${side}] take`);
 	  if (side === 'cpu') this._jokerFrame('sad');
@@ -1973,6 +1987,10 @@ onResume() {
       this._cpuTimer = null;
       this._cpuAct();
     }, 480);
+  }
+
+  _forgetPublicPlayerCard(card) {
+    if (card) this.publiclyKnownPlayerCards?.delete(card.data.rank + card.data.suit);
   }
 
   _recordDevMove(action, actor, card = null, details = {}) {
