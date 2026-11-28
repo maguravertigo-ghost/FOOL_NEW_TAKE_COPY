@@ -87,6 +87,21 @@ export class AI {
     return this._probabilityOpponentHas(data => data.rank === card.data.rank);
   }
 
+  /** Probability the opponent can add at least one card matching visible ranks. */
+  _opponentCanAddProbability(cards = this.table || []) {
+    const ranks = new Set();
+    for (const item of cards) {
+      const card = item?.data ? item : null;
+      if (card) ranks.add(card.data.rank);
+      else {
+        if (item?.atk) ranks.add(item.atk.data.rank);
+        if (item?.def) ranks.add(item.def.data.rank);
+      }
+    }
+    if (!ranks.size || !this.playerHandSize) return 0;
+    return this._probabilityOpponentHas(data => ranks.has(data.rank));
+  }
+
   _cardResourceCost(card, hand = this.hand) {
     const rank = this.rank(card);
     let cost = this.isTrump(card) ? 3.1 + rank * 0.11 : 0.45 + rank * 0.075;
@@ -99,7 +114,7 @@ export class AI {
   }
 
   /** Public table cards can be worth taking when they strengthen rank groups. */
-  _takeCollectionValue(unbeaten) {
+  _takeCollectionValue() {
     const counts = this.rankCountMap();
     const available = new Map();
     for (const pair of this.table || []) {
@@ -120,7 +135,9 @@ export class AI {
 
   /** Change expert posture from public game state, not hidden card identities. */
   _expertTactic() {
-    if (this.deckLeft <= 6) return 'endgame';
+    // Start shaping the hand before the stock is exhausted, not only in the
+    // final handful of cards. _totalRemaining includes the face-up trump card.
+    if (this.deckLeft <= Math.ceil((Number(this.s.deckSize) || 36) / 2)) return 'endgame';
     if (this.hand.length <= 2) return 'finish';
     if (this.playerHandSize <= 2) return 'press';
     if (this.hand.length >= this.playerHandSize + 3) return 'conserve';
@@ -220,8 +237,12 @@ export class AI {
         const endgameBonus = tactic === 'endgame' && noBeater >= 0.999999 ? 4 : 0;
         const transferRisk = this._opponentCanTranslateProbability(card);
         const transferPenalty = this.s.translateMode ? transferRisk * (tactic === 'endgame' ? 4 : 3) : 0;
+        // A lead is safer when the opponent is unlikely to hold matching ranks
+        // for a follow-up throw-in after defending it.
+        const addRisk = this._opponentCanAddProbability([card]);
+        const addPenalty = addRisk * (tactic === 'endgame' ? 3 : 2.2);
         return noBeater * pressureWeight + usefulAdds * 1.4 + endgameBonus
-          - this._cardResourceCost(card) * resourceWeight - transferPenalty;
+          - this._cardResourceCost(card) * resourceWeight - transferPenalty - addPenalty;
       };
       const best = leadPool.slice().sort((a, b) => scoreLead(b) - scoreLead(a))[0];
       return { type: 'attack', card: best };
@@ -362,7 +383,7 @@ export class AI {
 
     const nonT = cands.filter(c => !this.isTrump(c));
     if (this.level >= 3) {
-      const late = this.deckLeft <= 6;
+      const late = this._expertTactic() === 'endgame';
       let pool = nonT.filter(card => this.rank(card) <= 10);
       if (!pool.length && late && this.playerHandSize <= 2) {
         pool = nonT.filter(card => this.rank(card) < 14);
@@ -424,8 +445,13 @@ export class AI {
           const bestTransfer = nonT[0];
           // Expert does not translate automatically: avoid spending a valuable
           // card or breaking a useful rank group merely to extend the attack.
+          const requiredToCover = unbeaten.map(pair => pair.atk).concat(bestTransfer);
+          const likelyCoverAll = this.playerHandSize >= requiredToCover.length
+            ? requiredToCover.reduce((chance, card) => chance * this._opponentCanBeatProbability(card), 1)
+            : 0;
+          const transferCreatesPressure = this._expertTactic() === 'endgame' && likelyCoverAll < 0.65;
           if (this.level < 3 || (this._cardResourceCost(bestTransfer) <= 3.6 &&
-              this._takeCollectionValue(unbeaten) < 2.5)) {
+              this._takeCollectionValue() < 2.5) || transferCreatesPressure) {
             return { type: 'translate', card: bestTransfer };
           }
         }
@@ -495,10 +521,16 @@ export class AI {
       // Expert compares the resource cost of a legal defense with the likely
       // cost of taking. It no longer takes merely because one or two trumps
       // are involved, and protects a near-empty hand in the endgame.
-      const defenseCost = plan.reduce((sum, item) => sum + this._cardResourceCost(item.def), 0);
+      let defenseCost = plan.reduce((sum, item) => sum + this._cardResourceCost(item.def), 0);
+      // Defending reveals more ranks that can be used for throw-ins. Account
+      // for that follow-up pressure instead of evaluating only the current card.
+      const postDefenseRanks = (this.table || []).flatMap(pair => [pair.atk, pair.def].filter(Boolean))
+        .concat(plan.map(item => item.def));
+      const followupRisk = this._opponentCanAddProbability(postDefenseRanks);
+      defenseCost += followupRisk * (this._expertTactic() === 'endgame' ? 3 : 2.2);
       // Taking is a strategic option, not a failure state: the expert may keep
       // its strong cards and collect matching ranks from the visible table.
-      let takeCost = 6.5 + plan.length * 1.2 - this._takeCollectionValue(unbeaten);
+      let takeCost = 6.5 + plan.length * 1.2 - this._takeCollectionValue();
       if (this.playerHandSize <= 2) takeCost += 2.4;
       if (this.hand.length <= 2) takeCost += 1.5;
       if (defenseCost > takeCost) return { type: 'take' };

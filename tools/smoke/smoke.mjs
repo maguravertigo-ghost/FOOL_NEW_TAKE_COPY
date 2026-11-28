@@ -392,7 +392,7 @@ await step('expert AI counts public discards and does not peek at hidden cards',
   }
 
   defenseSession.round.table = [{ atk: makeCard('K', 'clubs'), def: null }];
-  defenseSession.app.accordionCpu.cards = [makeCard('A', 'hearts')];
+  defenseSession.app.accordionCpu.cards = [makeCard('7', 'hearts')];
   defenseSession._totalRemaining = () => 8;
   if (new AI(defenseSession, { level: 3 })._decideDefense().type !== 'defense') {
     throw new Error('expert took a single beatable attack instead of defending with one trump');
@@ -404,6 +404,19 @@ await step('expert AI counts public discards and does not peek at hidden cards',
   defenseSession._totalRemaining = () => 12;
   if (new AI(defenseSession, { level: 3 })._decideDefense().type !== 'take') {
     throw new Error('expert spent a trump instead of collecting a matching third king');
+  }
+
+  // The expert can transfer a trump ace with a non-trump ace in the endgame:
+  // the attacker cannot cover the trump ace, so the transfer creates pressure.
+  defenseSession.translateMode = true;
+  defenseSession.round.anyBeaten = false;
+  defenseSession.round.table = [{ atk: makeCard('A', 'hearts'), def: null }];
+  defenseSession.app.accordionCpu.cards = [makeCard('A', 'clubs'), makeCard('7', 'clubs'), makeCard('8', 'diamonds')];
+  defenseSession.app.accordionPlayer.cards = [makeCard('K', 'clubs'), makeCard('Q', 'clubs')];
+  defenseSession._totalRemaining = () => 0;
+  const aceTransfer = new AI(defenseSession, { level: 3 })._decideDefense();
+  if (aceTransfer.type !== 'translate' || aceTransfer.card.data.rank !== 'A' || aceTransfer.card.data.suit === 'hearts') {
+    throw new Error('expert did not transfer a trump ace with a non-trump ace under endgame pressure');
   }
 
   const originalRandom = Math.random;
@@ -427,7 +440,7 @@ await step('expert AI counts public discards and does not peek at hidden cards',
     deckSize: 36, trump: 'hearts', trumpCard: null, discardPile: [], translateMode: false,
     round: { phase: 'A_ADD', table: [{ atk: makeCard('6', 'spades'), def: null }] },
     app: { accordionCpu: { cards: [makeCard('6', 'clubs'), makeCard('6', 'diamonds'), makeCard('7', 'spades')] }, accordionPlayer: { cards: Array.from({ length: 5 }, () => makeCard('9', 'diamonds')) } },
-    _totalRemaining: () => 8, _defenderHandSize: () => 5,
+    _totalRemaining: () => 24, _defenderHandSize: () => 5,
   };
   const tacticalExpert = new AI(addSession, { level: 3 });
   tacticalExpert._opponentCanBeatProbability = card => card.data.suit === 'diamonds' ? 0.3 : 0.9;
@@ -440,13 +453,17 @@ await step('expert AI counts public discards and does not peek at hidden cards',
   if (tacticalExpert._expertTactic() !== 'conserve' || tacticalExpert._decideAdd().type !== 'pass') {
     throw new Error('expert did not switch to a conserving tactic while holding a large lead in cards');
   }
+  addSession.app.accordionCpu.cards = Array.from({ length: 6 }, (_, i) => makeCard(String(6 + i), 'clubs'));
+  addSession._totalRemaining = () => 19;
+  if (tacticalExpert._expertTactic() !== 'tactical') throw new Error('expert entered endgame posture before half the stock was used');
+  addSession._totalRemaining = () => 18;
+  if (tacticalExpert._expertTactic() !== 'endgame') throw new Error('expert did not prepare for the endgame at half-stock');
+  addSession._totalRemaining = () => 24;
+
   addSession.app.accordionPlayer.cards = [makeCard('9', 'diamonds'), makeCard('10', 'diamonds')];
   if (tacticalExpert._expertTactic() !== 'press' || tacticalExpert._decideAdd().type !== 'attack') {
     throw new Error('expert did not press when opponent was nearly out of cards');
   }
-
-  addSession._totalRemaining = () => 6;
-  if (tacticalExpert._expertTactic() !== 'endgame') throw new Error('expert did not enter endgame planning with a small stock');
 
   const transferSession = {
     deckSize: 36, trump: 'hearts', trumpCard: null, discardPile: [], translateMode: true,
