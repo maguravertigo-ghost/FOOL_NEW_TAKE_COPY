@@ -399,12 +399,24 @@ await step('expert AI counts public discards and does not peek at hidden cards',
     throw new Error('expert unnecessarily took a single attack despite a cheap legal defense');
   }
   defenseSession.round.table.push({ atk: makeCard('6', 'diamonds'), def: null });
-  defenseSession.app.accordionCpu.cards = [makeCard('A', 'hearts'), makeCard('K', 'hearts')];
+  defenseSession.app.accordionCpu.cards = [makeCard('7', 'clubs'), makeCard('7', 'diamonds')];
   defenseSession._totalRemaining = () => 0;
+  defenseSession._opponentCanAddProbability = () => 0;
   if (new AI(defenseSession, { level: 3 })._decideDefense().type !== 'defense') {
-    throw new Error('expert failed to defend a legal endgame table');
+    throw new Error('expert failed to defend a legal endgame table with low follow-up risk');
   }
 
+  // With no stock, known matching ranks make an immediate take better than
+  // spending a trump on a defense likely to be extended into a forced take.
+  defenseSession.round.table = [{ atk: makeCard('K', 'clubs'), def: null }];
+  defenseSession.app.accordionCpu.cards = [makeCard('7', 'diamonds')];
+  defenseSession.app.accordionPlayer.cards = [makeCard('K', 'hearts'), makeCard('K', 'diamonds'), makeCard('7', 'hearts')];
+  defenseSession._opponentCanAddProbability = () => 1;
+  if (new AI(defenseSession, { level: 3 })._decideDefense().type !== 'take') {
+    throw new Error('expert spent its last-stock trump despite a certain dangerous throw-in');
+  }
+
+  defenseSession._opponentCanAddProbability = undefined;
   defenseSession.round.table = [{ atk: makeCard('K', 'clubs'), def: null }];
   defenseSession.app.accordionCpu.cards = [makeCard('7', 'hearts')];
   defenseSession._totalRemaining = () => 8;

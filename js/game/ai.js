@@ -483,19 +483,17 @@ export class AI {
     const plan = this.planDefenseAll(unbeaten);
     if (!plan) return { type: 'take' };
 
-    // ============================================================
-    // ЭНДШПИЛЬ (колода пуста): ЗАЩИЩАЕМСЯ ВСЕГДА
-    // ============================================================
-    if (this.deckLeft === 0) {
-      // With no stock, taking only feeds cards to the hand and gives away
-      // tempo. If the AI can legally beat the table, it does so at every level.
+    // Easy and normal retain a simple endgame rule. The expert keeps evaluating
+    // take-versus-defend even with an empty stock, where public card counting
+    // can make the opponent's likely throw-in ranks much more precise.
+    if (this.deckLeft === 0 && this.level < 3) {
       const first = plan[0];
       const pairIdx = r.table.findIndex(p => p.atk === first.atk);
       return { type: 'defense', card: first.def, pairIdx };
     }
 
     // ============================================================
-    // ФАЗА ДОБОРА (колода не пуста)
+    // ЭКСПЕРТ: СРАВНЕНИЕ ЗАЩИТЫ И ВЗЯТИЯ
     // ============================================================
     const trumpsInHand = this.hand.filter(c => this.isTrump(c)).length;
     const rankCounts = this.rankCountMap();
@@ -540,7 +538,7 @@ export class AI {
       const postDefenseRanks = (this.table || []).flatMap(pair => [pair.atk, pair.def].filter(Boolean))
         .concat(plan.map(item => item.def));
       const followupRisk = this._opponentCanAddProbability(postDefenseRanks);
-      defenseCost += followupRisk * (this._expertTactic() === 'endgame' ? 3 : 2.2);
+      defenseCost += followupRisk * (this.deckLeft === 0 ? 5 : this._expertTactic() === 'endgame' ? 3 : 2.2);
       // Taking is a strategic option, not a failure state: the expert may keep
       // its strong cards and collect matching ranks from the visible table.
       let takeCost = 6.5 + plan.length * 1.2 - this._takeCollectionValue();
