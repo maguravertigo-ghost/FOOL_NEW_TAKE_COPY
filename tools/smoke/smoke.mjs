@@ -345,6 +345,21 @@ await step('audio engine plays and pauses music using Web Audio only', async () 
   engine.pauseMusic();
 });
 
+await step('local opponent model stores only bounded aggregate behavior', async () => {
+  const { OpponentModel } = await import('file://' + path.join(ROOT, 'js/game/opponent_model.js'));
+  OpponentModel.reset();
+  const baseline = OpponentModel.pressureMultiplier('throwIn');
+  for (let i = 0; i < 12; i++) {
+    OpponentModel.observe({ actor: 'player', action: i < 10 ? 'dump' : 'pass', phase: 'A_DUMP', translateMode: false });
+  }
+  const adapted = OpponentModel.pressureMultiplier('throwIn');
+  const stored = JSON.parse(localStorage.getItem('fool_opponent_model_v1'));
+  if (baseline !== 1 || adapted <= baseline || adapted > 1.15 || stored.moves || stored.cards) {
+    throw new Error('behavior profile did not remain bounded, aggregate-only and local');
+  }
+  OpponentModel.reset();
+});
+
 await step('expert AI counts public discards and does not peek at hidden cards', async () => {
   const { AI } = await import('file://' + path.join(ROOT, 'js/game/ai.js'));
   const { RANKS_36, RANKS_52, SUITS } = await import('file://' + path.join(ROOT, 'js/game/constants.js'));

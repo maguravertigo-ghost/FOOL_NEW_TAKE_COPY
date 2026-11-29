@@ -1,5 +1,6 @@
 import { RANK_VALUE, SUITS, RANKS_36, RANKS_52 } from './constants.js';
 import { canBeat, canTranslate, canAddToTable, tableRanks } from './rules.js';
+import { OpponentModel } from './opponent_model.js';
 
 export class AI {
   constructor(session, { level = 2 } = {}) {
@@ -97,7 +98,12 @@ export class AI {
     if (!this.s.translateMode || !card || this.hand.length < 3) return 0;
     // After the opening attack CPU must retain at least two cards for a legal
     // transfer. The opponent's matching rank is estimated only from unseen cards.
-    return this._probabilityOpponentHas(data => data.rank === card.data.rank);
+    const cardAvailability = this._probabilityOpponentHas(data => data.rank === card.data.rank);
+    // Adapt only the expert's willingness to expect a transfer, not whether
+    // the player can legally make one. Small bounded effect; neutral by default.
+    return this.level >= 3
+      ? Math.min(1, cardAvailability * OpponentModel.pressureMultiplier('translate'))
+      : cardAvailability;
   }
 
   /** Probability the opponent can add at least one card matching visible ranks. */
@@ -112,7 +118,12 @@ export class AI {
       }
     }
     if (!ranks.size || !this.playerHandSize) return 0;
-    return this._probabilityOpponentHas(data => ranks.has(data.rank));
+    const cardAvailability = this._probabilityOpponentHas(data => ranks.has(data.rank));
+    // Card counting remains the base estimate; personalization only nudges
+    // how often this player has chosen to throw in when able.
+    return this.level >= 3
+      ? Math.min(1, cardAvailability * OpponentModel.pressureMultiplier('throwIn'))
+      : cardAvailability;
   }
 
   _cardResourceCost(card, hand = this.hand) {

@@ -12,6 +12,7 @@ import { Marker } from '../core/marker.js';
 import { ASSETS, svgInstance } from '../assets.js';
 
 import { AI } from './ai.js';
+import { OpponentModel } from './opponent_model.js';
 import { GameSettings, saveSettings } from './settings.js';
 import { ysdk } from '../sdk/yandex_sdk.js';
 import { uiScale } from '../ui/ui_scale.js';
@@ -78,6 +79,7 @@ export class GameSession {
     this.publiclyKnownPlayerCards = new Set();
 	
 	    // AI
+    this._opponentModel = OpponentModel;
     this.ai = new AI(this, { level: GameSettings.aiLevel || 2 });
 
     // колода — по настройкам
@@ -1222,6 +1224,7 @@ else                           this._jokerFrame('five');  // ничья
 
     if (points > 0) addStylePoints(points);
     recordOutcome(winner, GameSettings.aiLevel);
+    OpponentModel.finishGame();
 	
     // ---- Достижения ----
     // pogonsThrown — реальное число выброшенных карт одного ранга
@@ -1994,6 +1997,11 @@ onResume() {
   }
 
   _recordDevMove(action, actor, card = null, details = {}) {
+    // Compact local adaptation sees only whether a strategic option was used,
+    // never the card identity or the dev move log.
+    try {
+      this._opponentModel?.observe({ actor, action, phase: this.round?.phase, translateMode: this.translateMode });
+    } catch { /* behavioral learning must never interrupt a match */ }
     if (!this.devMoveLog) return;
     const code = value => value ? `${value.data.rank}${value.data.suit}` : null;
     const r = this.round;
