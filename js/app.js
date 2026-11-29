@@ -500,6 +500,20 @@ _createDevTools() {
   });
   wrap.appendChild(profileBtn);
 
+  wrap.appendChild(mkBtn('СБРОСИТЬ ПРОФИЛЬ ИИ', '#6a1b9a', '#ba68c8', () => {
+    showConfirm(
+      'Удалить только локальный профиль адаптации эксперта (переводы и добросы)?<br>Настройки, прогресс, покупки и статистика останутся без изменений.',
+      {
+        title: 'DEV: Сброс профиля ИИ',
+        onConfirm: async () => {
+          const { OpponentModel } = await import('./game/opponent_model.js');
+          OpponentModel.reset();
+          showMessage('Профиль адаптации ИИ сброшен. Остальные данные игры сохранены.', { title: 'Debug' });
+        },
+      }
+    );
+  }));
+
   wrap.appendChild(mkBtn('СКАЧАТЬ ЛОГ ХОДОВ', '#283593', '#7986cb', () => {
     const matches = window.__devMoveHistory || [];
     if (!matches.length) {
