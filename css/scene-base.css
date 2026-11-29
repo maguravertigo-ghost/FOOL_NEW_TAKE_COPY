@@ -90,7 +90,9 @@ body {
   inset: 0;
   z-index: 100;
   background: transparent;
-  cursor: pointer;
+  /* This layer spans the whole game scene, so a hand cursor here falsely
+     implies every point on the table is a clickable control. */
+  cursor: default;
   touch-action: none;
 }
 

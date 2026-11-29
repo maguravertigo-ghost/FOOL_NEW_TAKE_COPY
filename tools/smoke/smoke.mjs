@@ -124,6 +124,14 @@ await step('DOMContentLoaded -> App', async () => {
 const app = window.__app;
 const { GameSettings: defaultsUnderTest } = await import('file://' + path.join(ROOT, 'js/game/settings.js'));
 const { Progress: progressUnderTest } = await import('file://' + path.join(ROOT, 'js/game/progress.js'));
+await step('game scene does not show a misleading hand cursor everywhere', async () => {
+  const css = fs.readFileSync(path.join(ROOT, 'css/scene-base.css'), 'utf8');
+  const captureRule = css.match(/#mouse-capture-layer\s*\{([^}]+)\}/);
+  if (!captureRule || !/cursor:\s*default\s*;/.test(captureRule[1])) {
+    throw new Error('full-scene pointer capture layer still advertises the whole table as clickable');
+  }
+});
+
 await step('blocked hand stays on the player action button', async () => {
   const { GameSession } = await import('file://' + path.join(ROOT, 'js/game/game_session.js'));
   const classList = () => ({
