@@ -492,6 +492,17 @@ export class AI {
       return { type: 'defense', card: first.def, pairIdx };
     }
 
+    // A completed defense that empties the CPU hand wins immediately when
+    // the stock is empty. Never trade that forced finish for taking cards.
+    // This check must precede the generic take-vs-defend cost model: the
+    // latter can otherwise overvalue preserving high cards and miss mate.
+    if (this.level >= 3 && this.deckLeft === 0 && plan.length === this.hand.length &&
+        this.playerHandSize > 0) {
+      const first = plan[0];
+      const pairIdx = r.table.findIndex(p => p.atk === first.atk);
+      return { type: 'defense', card: first.def, pairIdx };
+    }
+
     // ============================================================
     // ЭКСПЕРТ: СРАВНЕНИЕ ЗАЩИТЫ И ВЗЯТИЯ
     // ============================================================

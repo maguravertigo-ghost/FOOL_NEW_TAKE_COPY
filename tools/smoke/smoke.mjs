@@ -398,6 +398,17 @@ await step('expert AI counts public discards and does not peek at hidden cards',
   if (new AI(defenseSession, { level: 3 })._decideDefense().type !== 'defense') {
     throw new Error('expert unnecessarily took a single attack despite a cheap legal defense');
   }
+
+  // In an empty-stock endgame, using the last CPU card to finish a legal
+  // defense wins immediately; resource preservation must not override mate.
+  defenseSession.round.table = [{ atk: makeCard('6', 'clubs'), def: null }];
+  defenseSession.app.accordionCpu.cards = [makeCard('7', 'clubs')];
+  defenseSession.app.accordionPlayer.cards = [makeCard('9', 'diamonds')];
+  defenseSession._totalRemaining = () => 0;
+  if (new AI(defenseSession, { level: 3 })._decideDefense().type !== 'defense') {
+    throw new Error('expert missed a forced endgame finish by defending with its last card');
+  }
+
   defenseSession.round.table.push({ atk: makeCard('6', 'diamonds'), def: null });
   defenseSession.app.accordionCpu.cards = [makeCard('7', 'clubs'), makeCard('7', 'diamonds')];
   defenseSession._totalRemaining = () => 0;
