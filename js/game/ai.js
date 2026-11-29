@@ -137,6 +137,59 @@ export class AI {
     return cost;
   }
 
+  /**
+   * With an empty stock, unseen cards are the opponent's exact hidden hand.
+   * Check whether every legal throw-in sequence after a proposed defense can
+   * still be covered. The old heuristic treated any matching card as a forced
+   * threat, even when the CPU held spare cards that could beat the throw-in.
+   */
+  _endgameCanCoverFollowUps(plan) {
+    if (this.deckLeft !== 0) return null;
+    const known = [...(this.s.publiclyKnownPlayerCards || [])];
+    const unseen = this._getUnseenCards().map(card => card.rank + card.suit);
+    const keys = [...new Set([...known, ...unseen])];
+    if (keys.length !== this.playerHandSize) return null;
+    const playerHand = keys.map(key => {
+      const suit = SUITS.find(item => key.endsWith(item));
+      return suit ? { data: { rank: key.slice(0, -suit.length), suit } } : null;
+    }).filter(Boolean);
+    if (playerHand.length !== this.playerHandSize) return null;
+
+    const ownUsed = new Set(plan.map(item => item.def));
+    const cpuHand = this.hand.filter(card => !ownUsed.has(card));
+    const ranks = new Set();
+    for (const pair of this.table || []) {
+      if (pair.atk) ranks.add(pair.atk.data.rank);
+      if (pair.def) ranks.add(pair.def.data.rank);
+    }
+    for (const item of plan) ranks.add(item.def.data.rank);
+    const slots = Math.max(0, Math.min(6, this.hand.length) - (this.table || []).length);
+    const memo = new Map();
+    let searchBudget = 25000;
+    let exhausted = false;
+
+    const canAnswerAll = (remainingCpu, remainingPlayer, left) => {
+      if (left <= 0) return true;
+      if (--searchBudget < 0) { exhausted = true; return false; }
+      const key = `${left}|${remainingCpu.map(c => c.data.rank + c.data.suit).sort().join(',')}|${remainingPlayer.map(c => c.data.rank + c.data.suit).sort().join(',')}`;
+      if (memo.has(key)) return memo.get(key);
+      for (let pi = 0; pi < remainingPlayer.length; pi++) {
+        const attack = remainingPlayer[pi];
+        if (!ranks.has(attack.data.rank)) continue;
+        const beaters = remainingCpu.filter(card => canBeat(card, attack, this.trump));
+        if (!beaters.length) { memo.set(key, false); return false; }
+        const nextPlayer = remainingPlayer.filter((_, index) => index !== pi);
+        const canAnswerThisThrow = beaters.some(card =>
+          canAnswerAll(remainingCpu.filter(item => item !== card), nextPlayer, left - 1));
+        if (!canAnswerThisThrow) { memo.set(key, false); return false; }
+      }
+      memo.set(key, true);
+      return true;
+    };
+    const safe = canAnswerAll(cpuHand, playerHand, slots);
+    return exhausted ? null : safe;
+  }
+
   /** Public table cards can be worth taking when they strengthen rank groups. */
   _takeCollectionValue() {
     const counts = this.rankCountMap();
@@ -559,7 +612,10 @@ export class AI {
       // for that follow-up pressure instead of evaluating only the current card.
       const postDefenseRanks = (this.table || []).flatMap(pair => [pair.atk, pair.def].filter(Boolean))
         .concat(plan.map(item => item.def));
-      const followupRisk = this._opponentCanAddProbability(postDefenseRanks);
+      const endgameCanAnswerAdds = this._endgameCanCoverFollowUps(plan);
+      const followupRisk = endgameCanAnswerAdds === true
+        ? 0
+        : this._opponentCanAddProbability(postDefenseRanks);
       defenseCost += followupRisk * (this.deckLeft === 0 ? 5 : this._expertTactic() === 'endgame' ? 3 : 2.2);
       // Taking is a strategic option, not a failure state: the expert may keep
       // its strong cards and collect matching ranks from the visible table.

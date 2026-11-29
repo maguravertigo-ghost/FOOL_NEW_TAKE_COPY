@@ -462,6 +462,33 @@ await step('expert AI counts public discards and does not peek at hidden cards',
     throw new Error('expert spent its last-stock trump despite a certain dangerous throw-in');
   }
 
+  // Unlike a genuinely uncovered throw-in, a matching card is not a danger
+  // when the CPU has another card that can beat it. This reproduces the ace
+  // endgame pattern from the latest move log.
+  defenseSession.trump = 'clubs';
+  defenseSession.round.table = [{ atk: makeCard('8', 'clubs'), def: null }];
+  defenseSession.app.accordionCpu.cards = [makeCard('A', 'clubs'), makeCard('7', 'clubs')];
+  defenseSession.app.accordionPlayer.cards = [makeCard('A', 'hearts')];
+  defenseSession._getUnseenCards = () => [{ rank: 'A', suit: 'hearts' }];
+  defenseSession._opponentCanAddProbability = undefined;
+  if (new AI(defenseSession, { level: 3 })._decideDefense().type !== 'defense') {
+    throw new Error('expert took instead of covering a throw-in it could also beat with its remaining trump');
+  }
+
+  // Exact empty-stock inference also recognizes a line that covers multiple
+  // available throw-ins with distinct remaining beaters.
+  defenseSession.trump = 'clubs';
+  defenseSession.round.table = [{ atk: makeCard('9', 'diamonds'), def: null }];
+  defenseSession.app.accordionCpu.cards = [makeCard('A', 'clubs'), makeCard('7', 'clubs'), makeCard('8', 'clubs')];
+  defenseSession.app.accordionPlayer.cards = [makeCard('A', 'hearts'), makeCard('9', 'clubs')];
+  defenseSession._getUnseenCards = () => [{ rank: 'A', suit: 'hearts' }, { rank: '9', suit: 'clubs' }];
+  const sequenceAI = new AI(defenseSession, { level: 3 });
+  if (sequenceAI._decideDefense().type !== 'defense') {
+    throw new Error('expert failed to plan a fully coverable endgame throw-in sequence');
+  }
+  defenseSession._getUnseenCards = undefined;
+  defenseSession.trump = 'hearts';
+
   defenseSession._opponentCanAddProbability = undefined;
   defenseSession.round.table = [{ atk: makeCard('K', 'clubs'), def: null }];
   defenseSession.app.accordionCpu.cards = [makeCard('7', 'hearts')];
