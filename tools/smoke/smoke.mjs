@@ -124,6 +124,14 @@ await step('DOMContentLoaded -> App', async () => {
 const app = window.__app;
 const { GameSettings: defaultsUnderTest } = await import('file://' + path.join(ROOT, 'js/game/settings.js'));
 const { Progress: progressUnderTest } = await import('file://' + path.join(ROOT, 'js/game/progress.js'));
+await step('main menu exposes the current test version beside the author name', async () => {
+  const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
+  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.2';") ||
+      !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
+    throw new Error('main-menu version is missing or was not bumped');
+  }
+});
+
 await step('game scene does not show a misleading hand cursor everywhere', async () => {
   const css = fs.readFileSync(path.join(ROOT, 'css/scene-base.css'), 'utf8');
   const captureRule = css.match(/#mouse-capture-layer\s*\{([^}]+)\}/);
