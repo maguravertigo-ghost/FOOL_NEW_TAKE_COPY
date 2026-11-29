@@ -80,6 +80,7 @@ export class GameSession {
 	
 	    // AI
     this._opponentModel = OpponentModel;
+    OpponentModel.startGame();
     this.ai = new AI(this, { level: GameSettings.aiLevel || 2 });
 
     // колода — по настройкам

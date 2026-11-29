@@ -345,16 +345,20 @@ await step('audio engine plays and pauses music using Web Audio only', async () 
   engine.pauseMusic();
 });
 
-await step('local opponent model stores only bounded aggregate behavior', async () => {
+await step('local opponent model learns only bounded per-match aggregate behavior', async () => {
   const { OpponentModel } = await import('file://' + path.join(ROOT, 'js/game/opponent_model.js'));
   OpponentModel.reset();
   const baseline = OpponentModel.pressureMultiplier('throwIn');
-  for (let i = 0; i < 12; i++) {
-    OpponentModel.observe({ actor: 'player', action: i < 10 ? 'dump' : 'pass', phase: 'A_DUMP', translateMode: false });
+  for (let game = 0; game < 4; game++) {
+    for (let i = 0; i < 12; i++) {
+      OpponentModel.observe({ actor: 'player', action: i < 10 ? 'dump' : 'pass', phase: 'A_DUMP', translateMode: false });
+    }
+    if (OpponentModel.pressureMultiplier('throwIn') !== 1) throw new Error('one match changed the expert policy prematurely');
+    OpponentModel.finishGame();
   }
   const adapted = OpponentModel.pressureMultiplier('throwIn');
-  const stored = JSON.parse(localStorage.getItem('fool_opponent_model_v1'));
-  if (baseline !== 1 || adapted <= baseline || adapted > 1.15 || stored.moves || stored.cards) {
+  const stored = JSON.parse(localStorage.getItem('fool_opponent_model_v2'));
+  if (baseline !== 1 || adapted <= baseline || adapted > 1.1 || stored.moves || stored.cards || stored.throwIn.samples !== 4) {
     throw new Error('behavior profile did not remain bounded, aggregate-only and local');
   }
   OpponentModel.reset();
