@@ -2070,6 +2070,21 @@ switch (action.type) {
     if (!this.ready || this._paused) return;
     const r = this.round;
 
+    // Hand cards have first refusal for every overlapping tap: check them
+    // before slots and the fixed action button. This matters for exposed card
+    // corners that visually cross the button on wide mobile hands.
+    const card = this._handCardAt(x, y);
+    const handInputEnabled = !this._gameOverPending && !this._busy && r.move === 'player' && r.phase !== 'END';
+    if (card && handInputEnabled) {
+      this._usingKeyboard = false;
+      if (this._kbdFocusOnButton) this._clearKbdFocus();
+      if (card === this.selectedCard) { this._deselect(); return; }
+      if (this.blockedCards.has(card)) return;
+      this._deselect();
+      this._selectCard(card);
+      return;
+    }
+
     if (!this._gameOverPending && !this._busy && r.move === 'player' && r.phase !== 'END') {
       const slot = this._hitSlotUI(x, y);
       if (slot && this.selectedCard) {
@@ -2078,20 +2093,6 @@ switch (action.type) {
         this._confirmSlot(slot);
         return;
       }
-    }
-
-    // Hit-test the hand before the overlapping action button. The button is
-    // pointer-transparent so this precise game-space test receives the tap.
-    const card = this._handCardAt(x, y);
-    if (card) {
-      if (this._gameOverPending || this._busy || r.move !== 'player' || r.phase === 'END') return;
-      this._usingKeyboard = false;
-      if (this._kbdFocusOnButton) this._clearKbdFocus();
-      if (card === this.selectedCard) { this._deselect(); return; }
-      if (this.blockedCards.has(card)) return;
-      this._deselect();
-      this._selectCard(card);
-      return;
     }
 
     if (this._pointInActionButton(x, y)) {

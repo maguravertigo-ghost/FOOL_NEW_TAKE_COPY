@@ -656,6 +656,20 @@ await step('hand card hit-test takes priority over overlapping action button', a
   session._hitSlotUI = () => null;
   session.handleClick(50, 50);
   if (selected !== card || actionClicks !== 0) throw new Error('overlapping tap activated action button instead of card');
+
+  // A hand card also outranks a table slot under its rotated/exposed corner.
+  let slotClicks = 0;
+  session.selectedCard = {};
+  session._hitSlotUI = () => ({ id: 'overlap' });
+  session._confirmSlot = () => { slotClicks++; };
+  session._handCardAt = () => card;
+  selected = null;
+  session.handleClick(50, 50);
+  if (selected !== card || slotClicks !== 0 || actionClicks !== 0) {
+    throw new Error('overlapping hand-card tap was intercepted by a slot or action control');
+  }
+  session.selectedCard = null;
+  session._hitSlotUI = () => null;
   session._handCardAt = () => null;
   session.handleClick(50, 50);
   if (actionClicks !== 1) throw new Error('uncovered action button tap was not routed to action');
@@ -679,7 +693,8 @@ await step('hand card hit-test takes priority over overlapping action button', a
   if (layoutSession.actionBtn.style.left !== fixedLeft || layoutSession.actionBtn.style.top !== fixedTop) {
     throw new Error('player action button moved when hand cards changed');
   }
-  if (!/#action-btn\s*\{[^}]*z-index:\s*110/s.test(css)) throw new Error('action button must layer above discard and below hand');
+  if (!/#action-btn\s*\{[^}]*z-index:\s*110/s.test(css)) throw new Error('action button z-index/layout unexpectedly changed');
+  if (!/#hand-layer\s*\{[^}]*z-index:\s*120/s.test(css)) throw new Error('player hand layer must be above the action button');
 });
 
 await step('rewarded SDK callback opens and closes ad lifecycle in order', async () => {

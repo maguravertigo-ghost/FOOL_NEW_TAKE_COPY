@@ -74,7 +74,9 @@ body {
 #hand-layer {
   position: absolute;
   inset: 0;
-  z-index: 112;
+  /* The hand must visually sit above the fixed action button where their
+     rectangles overlap; hit routing still goes through scene hit-testing. */
+  z-index: 120;
   pointer-events: none;
 }
 
