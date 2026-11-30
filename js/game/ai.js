@@ -346,10 +346,11 @@ export class AI {
     }
 
     if (this.level >= 3) {
-      // Keep trumps out of routine leads while a non-trump is available, but
-      // keep aces in the candidate set: a rank group can create a forced
-      // endgame throw-in sequence, so an ace is not automatically a reserve.
-      const leadPool = pool;
+      // Keep trumps out of routine leads while stock is available. Once the
+      // stock is empty and the opponent has a short hand, however, include
+      // every card: an unbeatable trump ace may be a forced attack, not a
+      // resource to hoard while the opponent is close to finishing.
+      const leadPool = this.deckLeft === 0 && this.playerHandSize <= 4 ? hand : pool;
       const tactic = this._expertTactic();
       const pressureWeight = tactic === 'finish' ? 6 : tactic === 'press' ? 5.5
         : tactic === 'conserve' ? 2.5 : tactic === 'endgame' ? 6 : 4;

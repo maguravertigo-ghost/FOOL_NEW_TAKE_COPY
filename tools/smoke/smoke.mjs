@@ -135,7 +135,7 @@ await step('DEV buttons have a compact mobile collapse strip', async () => {
 
 await step('main menu exposes the current test version beside the author name', async () => {
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
-  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.8';") ||
+  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.9';") ||
       !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
     throw new Error('main-menu version is missing or was not bumped');
   }
@@ -441,6 +441,20 @@ await step('expert AI counts public discards and does not peek at hidden cards',
   aceGroupAI._getUnseenCards = () => [{ rank: 'A', suit: 'spades' }, { rank: 'Q', suit: 'clubs' }];
   if (aceGroupAI._decideAttackFirst().card.data.rank !== 'A') {
     throw new Error('expert hoarded a three-ace group instead of applying endgame throw-in pressure');
+  }
+
+  const trumpAceSession = {
+    deckSize: 36, trump: 'hearts', trumpCard: null, trumpTaken: true, discardPile: [], translateMode: false,
+    round: { phase: 'A_START', attack: 'cpu', anyBeaten: false, table: [] },
+    app: { accordionCpu: { cards: [makeCard('A', 'hearts'), makeCard('J', 'hearts'), makeCard('Q', 'hearts'), makeCard('7', 'diamonds')] },
+      accordionPlayer: { cards: [makeCard('K', 'hearts'), makeCard('J', 'clubs')] } },
+    _totalRemaining: () => 0, _defenderHandSize: () => 2,
+  };
+  const trumpAceAI = new AI(trumpAceSession, { level: 3 });
+  trumpAceAI._getUnseenCards = () => [{ rank: 'K', suit: 'hearts' }, { rank: 'J', suit: 'clubs' }];
+  const trumpAceLead = trumpAceAI._decideAttackFirst();
+  if (trumpAceLead.card.data.rank !== 'A' || trumpAceLead.card.data.suit !== 'hearts') {
+    throw new Error('expert hoarded an unbeatable trump ace against a short endgame hand');
   }
 
   const all36 = SUITS.flatMap(suit => RANKS_36.map(rank => ({ rank, suit })));
