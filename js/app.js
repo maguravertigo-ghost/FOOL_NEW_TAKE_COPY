@@ -629,6 +629,32 @@ _createDevTools() {
   this._playAgain(this._lastMode || 'podkidnoy');
 }));
   
+  // On touch/mobile builds keep the DEV controls behind a compact top strip.
+  // The expanded panel retains its existing layout and button sizes.
+  const isMobileDevPanel = uiScale.isMobile || window.matchMedia('(pointer: coarse)').matches;
+  if (isMobileDevPanel) {
+    const toolbar = document.createElement('div');
+    toolbar.style.cssText = 'display:flex;align-items:stretch;width:100%;';
+    const content = [...wrap.children];
+    let collapsed = true;
+    const collapseBtn = mkBtn('DEV КНОПКИ  ▾', '#263238', '#90a4ae', () => {
+      collapsed = !collapsed;
+      collapseBtn.textContent = collapsed ? 'DEV КНОПКИ  ▾' : 'СВЕРНУТЬ DEV  ▴';
+      collapseBtn.setAttribute('aria-expanded', String(!collapsed));
+      for (const item of content) item.style.display = collapsed ? 'none' : '';
+      wrap.style.width = collapsed ? 'min(160px, calc(100vw - 16px))' : 'min(220px, calc(100vw - 16px))';
+      wrap.style.overflowY = collapsed ? 'hidden' : 'auto';
+    });
+    collapseBtn.style.width = '100%';
+    collapseBtn.style.minHeight = '34px';
+    collapseBtn.setAttribute('aria-expanded', 'false');
+    toolbar.appendChild(collapseBtn);
+    wrap.insertBefore(toolbar, wrap.firstChild);
+    for (const item of content) item.style.display = 'none';
+    wrap.style.width = 'min(160px, calc(100vw - 16px))';
+    wrap.style.overflowY = 'hidden';
+  }
+
   document.body.appendChild(wrap);
   devToggle = mkBtn('DEV', '#263238', '#90a4ae', () => {
     wrap.style.display = '';

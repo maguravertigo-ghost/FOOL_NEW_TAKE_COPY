@@ -124,9 +124,18 @@ await step('DOMContentLoaded -> App', async () => {
 const app = window.__app;
 const { GameSettings: defaultsUnderTest } = await import('file://' + path.join(ROOT, 'js/game/settings.js'));
 const { Progress: progressUnderTest } = await import('file://' + path.join(ROOT, 'js/game/progress.js'));
+await step('DEV buttons have a compact mobile collapse strip', async () => {
+  const appSource = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
+  if (!appSource.includes("window.matchMedia('(pointer: coarse)').matches") ||
+      !appSource.includes("'DEV КНОПКИ  ▾'") || !appSource.includes("'СВЕРНУТЬ DEV  ▴'") ||
+      !appSource.includes("aria-expanded")) {
+    throw new Error('mobile DEV panel is missing its collapse/expand control');
+  }
+});
+
 await step('main menu exposes the current test version beside the author name', async () => {
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
-  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.3';") ||
+  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.4';") ||
       !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
     throw new Error('main-menu version is missing or was not bumped');
   }
