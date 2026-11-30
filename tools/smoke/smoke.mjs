@@ -135,7 +135,7 @@ await step('DEV buttons have a compact mobile collapse strip', async () => {
 
 await step('main menu exposes the current test version beside the author name', async () => {
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
-  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.4';") ||
+  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.5';") ||
       !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
     throw new Error('main-menu version is missing or was not bumped');
   }
@@ -393,6 +393,28 @@ await step('expert AI counts public discards and does not peek at hidden cards',
   const { AI } = await import('file://' + path.join(ROOT, 'js/game/ai.js'));
   const { RANKS_36, RANKS_52, SUITS } = await import('file://' + path.join(ROOT, 'js/game/constants.js'));
   const makeCard = (rank, suit) => ({ data: { rank, suit } });
+
+  const openingSession = {
+    deckSize: 36, trump: 'hearts', trumpCard: null, discardPile: [], translateMode: false,
+    round: { phase: 'A_START', anyBeaten: false, table: [] },
+    app: { accordionCpu: { cards: [makeCard('J', 'hearts'), makeCard('6', 'spades'), makeCard('7', 'diamonds'), makeCard('8', 'spades')] },
+      accordionPlayer: { cards: Array.from({ length: 6 }, () => makeCard('9', 'clubs')) } },
+    _totalRemaining: () => 24, _defenderHandSize: () => 4,
+  };
+  const openingAI = new AI(openingSession, { level: 3 });
+  const scarceTrumpCost = openingAI._cardResourceCost(openingSession.app.accordionCpu.cards[0]);
+  openingSession.app.accordionCpu.cards.push(makeCard('9', 'hearts'), makeCard('10', 'hearts'));
+  const plentifulTrumpCost = openingAI._cardResourceCost(openingSession.app.accordionCpu.cards[0]);
+  if (scarceTrumpCost <= plentifulTrumpCost) throw new Error('expert did not value its scarce trump more highly');
+
+  openingSession.app.accordionCpu.cards = [makeCard('K', 'diamonds'), makeCard('6', 'spades'), makeCard('7', 'diamonds'), makeCard('8', 'spades')];
+  openingAI._opponentCanBeatProbability = () => 0.5;
+  openingAI._opponentCanAddProbability = () => 0;
+  openingAI._opponentCanTranslateProbability = () => 0;
+  if (openingAI._decideAttackFirst().card.data.rank !== '6') {
+    throw new Error('expert opened with a king over a low card when pressure odds were equal');
+  }
+
   const all36 = SUITS.flatMap(suit => RANKS_36.map(rank => ({ rank, suit })));
   const target = makeCard('K', 'clubs');
   const onlyPossibleBeater = makeCard('A', 'clubs');

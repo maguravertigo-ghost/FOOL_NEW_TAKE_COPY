@@ -128,7 +128,18 @@ export class AI {
 
   _cardResourceCost(card, hand = this.hand) {
     const rank = this.rank(card);
+    const trumpCount = hand.filter(item => this.isTrump(item)).length;
     let cost = this.isTrump(card) ? 3.1 + rank * 0.11 : 0.45 + rank * 0.075;
+    // Trumps are flexible answers; their value rises sharply when only one or
+    // two remain, and falls when the hand has a surplus. Ease that scarcity
+    // premium in a true endgame so the expert still converts resources into an
+    // exit instead of hoarding its last trump indefinitely.
+    if (this.isTrump(card)) {
+      const scarcity = trumpCount <= 2 ? (3 - trumpCount) * 0.9
+        : trumpCount >= 4 ? -Math.min(1.1, (trumpCount - 3) * 0.35) : 0;
+      const endgameUse = this.level >= 3 && this.deckLeft === 0 && hand.length <= 3 ? 0.35 : 1;
+      cost += scarcity * endgameUse;
+    }
     // Face cards, especially aces, are winning resources: don't throw them
     // away for a routine attack/defense when a smaller card is available.
     if (rank >= 11) cost += 0.55 * (rank - 10) + (rank === 14 ? 1.1 : 0);
@@ -318,7 +329,8 @@ export class AI {
       const tactic = this._expertTactic();
       const pressureWeight = tactic === 'finish' ? 6 : tactic === 'press' ? 5.5
         : tactic === 'conserve' ? 2.5 : tactic === 'endgame' ? 6 : 4;
-      const resourceWeight = tactic === 'conserve' ? 0.65 : tactic === 'finish' ? 0.18 : 0.32;
+      const resourceWeight = tactic === 'conserve' ? 0.85 : tactic === 'finish' ? 0.18
+        : tactic === 'tactical' ? 0.58 : 0.32;
       const scoreLead = (card) => {
         const sameRank = hand.filter(other => other !== card && other.data.rank === card.data.rank).length;
         const usefulAdds = Math.min(sameRank, Math.max(0, this.playerHandSize - 1), 5);
