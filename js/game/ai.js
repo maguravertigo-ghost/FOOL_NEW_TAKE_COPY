@@ -251,11 +251,23 @@ export class AI {
       this.attackValue(b.pair.atk) - this.attackValue(a.pair.atk));
     let bestPlan = null;
     let bestCost = Infinity;
+    const endgameSearch = this.level >= 3 && this.deckLeft === 0;
+    let evaluatedPlans = 0;
     const search = (index, remaining, picked, cost) => {
       if (cost >= bestCost) return;
       if (index === ordered.length) {
-        bestCost = cost;
-        bestPlan = picked.slice();
+        let score = cost;
+        // Don't commit to the cheapest initial cover blindly. In an empty-stock
+        // endgame, a different legal card can leave a better set of answers for
+        // the opponent's exact, countable throw-ins.
+        if (endgameSearch && evaluatedPlans++ < 64) {
+          const safeFollowUps = this._endgameCanCoverFollowUps(picked);
+          if (safeFollowUps === false) score += 5;
+        }
+        if (score < bestCost) {
+          bestCost = score;
+          bestPlan = picked.slice();
+        }
         return;
       }
       const { pair, candidates } = ordered[index];
