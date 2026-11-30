@@ -145,6 +145,12 @@ export class AI {
     if (rank >= 11) cost += 0.55 * (rank - 10) + (rank === 14 ? 1.1 : 0);
     const matching = hand.filter(c => c !== card && c.data.rank === card.data.rank).length;
     if (matching) cost += 1.1 + matching * 0.45; // preserve attack pairs/triples when practical
+    // A large CPU hand against a smaller player hand is not the time to hoard:
+    // convert even premium cards into successful covers and reduce the hand.
+    if (this.level >= 3 && this.deckLeft <= Math.ceil((Number(this.s.deckSize) || 36) / 2)) {
+      const cardsBehind = Math.max(0, hand.length - this.playerHandSize);
+      cost *= Math.max(0.4, 1 - cardsBehind * 0.08);
+    }
     return cost;
   }
 
@@ -644,6 +650,13 @@ export class AI {
       // Taking is a strategic option, not a failure state: the expert may keep
       // its strong cards and collect matching ranks from the visible table.
       let takeCost = 6.5 + plan.length * 1.2 - this._takeCollectionValue();
+      if (this.level >= 3 && this.deckLeft <= Math.ceil((Number(this.s.deckSize) || 36) / 2)) {
+        // Taking cards is especially costly when the expert is already behind
+        // on hand size: it extends the game while the opponent is closer to an
+        // empty hand. Don't let rank-collection bonuses hide that race.
+        const handDisadvantage = Math.max(0, this.hand.length - this.playerHandSize);
+        takeCost += handDisadvantage * (this.deckLeft === 0 ? 2.4 : 1.6);
+      }
       if (this.playerHandSize <= 2) takeCost += 2.4;
       if (this.hand.length <= 2) takeCost += 1.5;
       if (defenseCost > takeCost) return { type: 'take' };

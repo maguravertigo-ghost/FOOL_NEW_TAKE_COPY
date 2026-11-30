@@ -135,7 +135,7 @@ await step('DEV buttons have a compact mobile collapse strip', async () => {
 
 await step('main menu exposes the current test version beside the author name', async () => {
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
-  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.5';") ||
+  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.6';") ||
       !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
     throw new Error('main-menu version is missing or was not bumped');
   }
@@ -517,6 +517,25 @@ await step('expert AI counts public discards and does not peek at hidden cards',
   if (sequenceAI._decideDefense().type !== 'defense') {
     throw new Error('expert failed to plan a fully coverable endgame throw-in sequence');
   }
+  // When the expert already has far more cards than the player at empty stock,
+  // avoiding high-trump expenditure must not override the race to shed cards.
+  defenseSession.trump = 'spades';
+  defenseSession.round.table = [
+    { atk: makeCard('9', 'spades'), def: null },
+    { atk: makeCard('9', 'clubs'), def: null },
+    { atk: makeCard('9', 'diamonds'), def: null },
+  ];
+  defenseSession.app.accordionCpu.cards = [
+    makeCard('A', 'spades'), makeCard('K', 'spades'), makeCard('Q', 'spades'),
+    makeCard('A', 'diamonds'), makeCard('Q', 'hearts'), makeCard('K', 'diamonds'),
+    makeCard('9', 'clubs'), makeCard('7', 'hearts'), makeCard('Q', 'diamonds'), makeCard('10', 'clubs'),
+  ];
+  defenseSession.app.accordionPlayer.cards = [makeCard('A', 'hearts'), makeCard('7', 'spades'), makeCard('10', 'spades'), makeCard('J', 'spades')];
+  defenseSession._getUnseenCards = () => defenseSession.app.accordionPlayer.cards.map(card => card.data);
+  if (new AI(defenseSession, { level: 3 })._decideDefense().type !== 'defense') {
+    throw new Error('expert preserved trumps and took a multi-card attack despite a large hand-count disadvantage');
+  }
+
   defenseSession._getUnseenCards = undefined;
   defenseSession.trump = 'hearts';
 
