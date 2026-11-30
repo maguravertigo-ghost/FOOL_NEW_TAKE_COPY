@@ -135,7 +135,7 @@ await step('DEV buttons have a compact mobile collapse strip', async () => {
 
 await step('main menu exposes the current test version beside the author name', async () => {
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
-  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.7';") ||
+  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.8';") ||
       !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
     throw new Error('main-menu version is missing or was not bumped');
   }
@@ -428,6 +428,19 @@ await step('expert AI counts public discards and does not peek at hidden cards',
   openingAI._opponentCanTranslateProbability = () => 0;
   if (openingAI._decideAttackFirst().card.data.rank !== '6') {
     throw new Error('expert opened with a king over a low card when pressure odds were equal');
+  }
+
+  const aceGroupSession = {
+    deckSize: 36, trump: 'spades', trumpCard: null, trumpTaken: true, discardPile: [], translateMode: false,
+    round: { phase: 'A_START', attack: 'cpu', anyBeaten: false, table: [] },
+    app: { accordionCpu: { cards: [makeCard('A', 'diamonds'), makeCard('A', 'hearts'), makeCard('A', 'clubs'), makeCard('8', 'clubs')] },
+      accordionPlayer: { cards: [makeCard('A', 'spades'), makeCard('Q', 'clubs')] } },
+    _totalRemaining: () => 0, _defenderHandSize: () => 2,
+  };
+  const aceGroupAI = new AI(aceGroupSession, { level: 3 });
+  aceGroupAI._getUnseenCards = () => [{ rank: 'A', suit: 'spades' }, { rank: 'Q', suit: 'clubs' }];
+  if (aceGroupAI._decideAttackFirst().card.data.rank !== 'A') {
+    throw new Error('expert hoarded a three-ace group instead of applying endgame throw-in pressure');
   }
 
   const all36 = SUITS.flatMap(suit => RANKS_36.map(rank => ({ rank, suit })));

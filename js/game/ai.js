@@ -346,12 +346,10 @@ export class AI {
     }
 
     if (this.level >= 3) {
-      const nonAceNonTrump = nonT.filter(card => this.rank(card) < 14);
-      const nonAceInHand = hand.filter(card => this.rank(card) < 14);
-      // Keep aces until all cheaper options are gone. A non-trump ace should
-      // not be the opening lead when a lower card (even a low trump) is held.
-      const leadPool = nonAceNonTrump.length ? nonAceNonTrump
-        : nonAceInHand.length ? nonAceInHand : pool;
+      // Keep trumps out of routine leads while a non-trump is available, but
+      // keep aces in the candidate set: a rank group can create a forced
+      // endgame throw-in sequence, so an ace is not automatically a reserve.
+      const leadPool = pool;
       const tactic = this._expertTactic();
       const pressureWeight = tactic === 'finish' ? 6 : tactic === 'press' ? 5.5
         : tactic === 'conserve' ? 2.5 : tactic === 'endgame' ? 6 : 4;
@@ -368,7 +366,17 @@ export class AI {
         // for a follow-up throw-in after defending it.
         const addRisk = this._opponentCanAddProbability([card]);
         const addPenalty = addRisk * (tactic === 'endgame' ? 3 : 2.2);
-        return noBeater * pressureWeight + usefulAdds * 1.4 + endgameBonus
+        const groupSize = sameRank + 1;
+        const extraGroupCards = Math.min(5, groupSize - 1);
+        const likelyForcedOverflow = Math.max(0, extraGroupCards - Math.max(0, this.playerHandSize - 1));
+        // A matching-rank attack can be followed by the rest of the group.
+        // Near the finish this may exceed the defender's remaining capacity;
+        // don't hoard a triplet of aces just because each ace is individually
+        // expensive to spend.
+        const groupPressure = tactic === 'endgame' && this.playerHandSize <= 4
+          ? extraGroupCards * 0.9 + likelyForcedOverflow * 3.5
+          : tactic === 'press' ? extraGroupCards * 0.45 : 0;
+        return noBeater * pressureWeight + usefulAdds * 1.4 + endgameBonus + groupPressure
           - this._cardResourceCost(card) * resourceWeight - transferPenalty - addPenalty;
       };
       const best = leadPool.slice().sort((a, b) => scoreLead(b) - scoreLead(a))[0];
