@@ -1,6 +1,7 @@
 import { RANK_VALUE, SUITS, RANKS_36, RANKS_52 } from './constants.js';
 import { canBeat, canTranslate, canAddToTable, tableRanks } from './rules.js';
 import { OpponentModel } from './opponent_model.js';
+import { estimateRefillResources } from './ai_planner.js';
 
 export class AI {
   constructor(session, { level = 2 } = {}) {
@@ -205,6 +206,25 @@ export class AI {
     };
     const safe = canAnswerAll(cpuHand, playerHand, slots);
     return exhausted ? null : safe;
+  }
+
+  _estimateRefillResources(cpuCardsAfterAction) {
+    const unseenCards = this._getUnseenCards();
+    const knownPlayerCount = (this.s.publiclyKnownPlayerCards || new Set()).size;
+    const hiddenOpponentCards = Math.max(0, this.playerHandSize - knownPlayerCount);
+    const stockCount = Math.min(this.deckLeft, Math.max(0, unseenCards.length - hiddenOpponentCards));
+    const attackerHand = this.s.round?.attack === 'player' ? this.playerHandSize : this.hand.length;
+    const opponentDraws = Math.max(0, 6 - attackerHand);
+    return estimateRefillResources({
+      unseenCards,
+      hiddenOpponentCards,
+      stockCount,
+      opponentDraws,
+      cpuCardsAfterAction,
+      trumpSuit: this.trump,
+      faceUpTrumpAvailable: !!this.s.trumpCard && !this.s.trumpTaken,
+      faceUpTrumpSuit: this.s.trumpCard?.data?.suit || null,
+    });
   }
 
   /** Public table cards can be worth taking when they strengthen rank groups. */
@@ -647,9 +667,23 @@ export class AI {
         ? 0
         : this._opponentCanAddProbability(postDefenseRanks);
       defenseCost += followupRisk * (this.deckLeft === 0 ? 5 : this._expertTactic() === 'endgame' ? 3 : 2.2);
+      // Compare not just the current cards but also the next refill. The player
+      // refills first in this phase; a smaller defended CPU hand may reach more
+      // unknown draws, including the public face-up trump at the stock's end.
+      const tableCardCount = (this.table || []).reduce((count, pair) =>
+        count + Number(!!pair.atk) + Number(!!pair.def), 0);
+      const takeRefill = this._estimateRefillResources(this.hand.length + tableCardCount);
+      const defendRefill = this._estimateRefillResources(this.hand.length - plan.length);
+      const drawTrumpWeight = trumpsInHand <= 1 ? 1.8 : trumpsInHand <= 3 ? 1.25 : 0.75;
+      const refillValue = outcome => outcome.expectedTrumpDraws * drawTrumpWeight
+        + outcome.probabilityAtLeastOneTrump * 0.35;
+      defenseCost -= refillValue(defendRefill);
+      // Taking cards leaves less room to replenish and may also forfeit the
+      // face-up trump; include that lost future resource in its effective cost.
+      const takeRefillValue = refillValue(takeRefill);
       // Taking is a strategic option, not a failure state: the expert may keep
       // its strong cards and collect matching ranks from the visible table.
-      let takeCost = 6.5 + plan.length * 1.2 - this._takeCollectionValue();
+      let takeCost = 6.5 + plan.length * 1.2 - this._takeCollectionValue() - takeRefillValue;
       if (this.level >= 3 && this.deckLeft <= Math.ceil((Number(this.s.deckSize) || 36) / 2)) {
         // Taking cards is especially costly when the expert is already behind
         // on hand size: it extends the game while the opponent is closer to an

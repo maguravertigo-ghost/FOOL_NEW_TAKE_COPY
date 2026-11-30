@@ -135,7 +135,7 @@ await step('DEV buttons have a compact mobile collapse strip', async () => {
 
 await step('main menu exposes the current test version beside the author name', async () => {
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
-  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.6';") ||
+  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.7';") ||
       !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
     throw new Error('main-menu version is missing or was not bumped');
   }
@@ -368,6 +368,21 @@ await step('audio engine plays and pauses music using Web Audio only', async () 
   engine.playSfx('not-a-real-sfx');
   if (fakeAudioElementCreations !== before) throw new Error('audio engine created HTMLAudioElement');
   engine.pauseMusic();
+});
+
+await step('planner estimates replenishment odds without reading deck order', async () => {
+  const { estimateRefillResources, hypergeometricChanceAtLeastOne } = await import('file://' + path.join(ROOT, 'js/game/ai_planner.js'));
+  const chance = hypergeometricChanceAtLeastOne(4, 2, 2);
+  if (Math.abs(chance - 5 / 6) > 1e-9) throw new Error(`wrong hypergeometric chance: ${chance}`);
+  const refill = estimateRefillResources({
+    unseenCards: [{ suit: 'spades' }, { suit: 'hearts' }, { suit: 'clubs' }],
+    hiddenOpponentCards: 1, stockCount: 2, opponentDraws: 2,
+    cpuCardsAfterAction: 5, handTarget: 6, trumpSuit: 'spades',
+    faceUpTrumpAvailable: true, faceUpTrumpSuit: 'spades',
+  });
+  if (refill.cpuDraws !== 1 || refill.exposedTrumpDrawn !== 1 || refill.expectedTrumpDraws !== 1) {
+    throw new Error('planner did not account for opponent-first refill and the exposed trump');
+  }
 });
 
 await step('local opponent model learns only bounded per-match aggregate behavior', async () => {
