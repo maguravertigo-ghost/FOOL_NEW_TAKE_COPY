@@ -379,9 +379,11 @@ _ensureDeckShadow() {
       const bottomY = p.y + REAL.w / 2;
       const padX = Math.round(16 * uiScale.scale);
       const padY = Math.round(10 * uiScale.scale);
+      const counterWidth = this.deckCounterEl.offsetWidth || Math.round(48 * uiScale.scale);
+      const leftCounterX = Math.max(padX, Math.min(this.scene.width - counterWidth - padX, p.x - counterWidth / 2));
 
       this.deckCounterEl.classList.add('deck-counter--mobile');
-      this.deckCounterEl.style.left = padX + 'px';
+      this.deckCounterEl.style.left = (GameSettings.handedness === 'left' ? leftCounterX : padX) + 'px';
       this.deckCounterEl.style.top  = (bottomY + padY) + 'px';
     } else {
       const p = this.scene.resolve(deckM);

@@ -105,6 +105,7 @@ export class SceneLayout {
 
   static apply(reg, scene) {
     const C = this.config;
+    const leftHanded = GameSettings.handedness === 'left';
     const W = scene.width;
     const H = scene.height;
     const cw = REAL.w;
@@ -151,8 +152,8 @@ export class SceneLayout {
     const accCpuY    = T + C.accCpuDrop    * ch;
     // Вычисляем отступы для рук на основе ширины карты
     const cardW = REAL.w;
-    const leftMargin  = uiScale.isMobile ? (cardW * 1.0) : (cardW * 2.0);
-    const rightMargin = uiScale.isMobile ? (cardW * 2.0) : (cardW * 2.0);
+    const leftMargin  = uiScale.isMobile ? (cardW * (leftHanded ? 2.0 : 1.0)) : (cardW * 2.0);
+    const rightMargin = uiScale.isMobile ? (cardW * (leftHanded ? 1.0 : 2.0)) : (cardW * 2.0);
 
     const accLX      = leftMargin;
     const accRX      = W - rightMargin;
@@ -166,7 +167,8 @@ export class SceneLayout {
     // ---- стол ----
     const tblW   = (R - L) - C.tableMarginXH * ch * 2;
     const tblH   = C.tableRowsH * ch;
-    const tblL = (W - tblW) / 2 + C.tableShiftXH * cw;
+    const tableShiftXH = leftHanded && uiScale.isMobile ? -C.tableShiftXH : C.tableShiftXH;
+    const tblL = (W - tblW) / 2 + tableShiftXH * cw;
     const tblCy  = cyPx;
 
     const tblTopY = tblCy - tblH / 2;
@@ -182,14 +184,12 @@ export class SceneLayout {
     const slotX = (i) => tblL + slotStep * i;
 
     // ---- локальный помощник: вход в пикселях, в реестр — в долях ----
-    const leftHanded = GameSettings.handedness === 'left';
     const sideAnchors = new Set(['deck', 'ark', 'sub_ark', 'trump', 'discard']);
-    const mobileHandShift = leftHanded && uiScale.isMobile ? -2 * C.tableShiftXH * cw : 0;
     const put = (name, xPx, yPx, angle = 0) => {
       const mirrorSideAnchor = leftHanded && sideAnchors.has(name);
       const x = mirrorSideAnchor ? W - xPx : xPx;
       const mirroredAngle = leftHanded && name === 'trump' ? -angle : angle;
-      this._put(reg, name, (x + mobileHandShift) / W, yPx / H, mirroredAngle);
+      this._put(reg, name, x / W, yPx / H, mirroredAngle);
     };
 
     // ---- запись в реестр ----

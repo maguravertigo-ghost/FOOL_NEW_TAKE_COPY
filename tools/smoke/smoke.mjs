@@ -135,7 +135,7 @@ await step('DEV buttons have a compact mobile collapse strip', async () => {
 
 await step('main menu exposes the current test version beside the author name', async () => {
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
-  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.12';") ||
+  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.13';") ||
       !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
     throw new Error('main-menu version is missing or was not bumped');
   }
@@ -758,6 +758,23 @@ await step('left-handed setting mirrors only side stations; table and hands rema
       || left.values.get('acc_player_L').x !== right.values.get('acc_player_L').x) {
     throw new Error('left-handed anchors were not mirrored across the table');
   }
+  const { uiScale } = await import('file://' + path.join(ROOT, 'js/ui/ui_scale.js'));
+  const wasMobile = uiScale.isMobile;
+  uiScale.isMobile = true;
+  SceneLayout.setPreset('mobile');
+  const mobileRight = makeRegistry();
+  GameSettings.handedness = 'right';
+  SceneLayout.apply(mobileRight, scene);
+  const mobileLeft = makeRegistry();
+  GameSettings.handedness = 'left';
+  SceneLayout.apply(mobileLeft, scene);
+  if (!(mobileLeft.values.get('table_atk_0').x > mobileRight.values.get('table_atk_0').x)
+      || !(mobileLeft.values.get('acc_player_L').x > mobileRight.values.get('acc_player_L').x)
+      || !(mobileLeft.values.get('deck').x > mobileRight.values.get('deck').x)) {
+    throw new Error('mobile left-handed offsets did not reverse the default leftward adjustments');
+  }
+  uiScale.isMobile = wasMobile;
+  SceneLayout.setPreset(wasMobile ? 'mobile' : 'desktop');
   const [ru, en, tr] = await Promise.all(['ru', 'en', 'tr'].map(async lang => {
     const module = await import('file://' + path.join(ROOT, `js/i18n/${lang}.js`));
     return lang === 'ru' ? module.RU : lang === 'en' ? module.EN : module.TR;
