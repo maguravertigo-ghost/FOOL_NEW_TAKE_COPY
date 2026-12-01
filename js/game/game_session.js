@@ -491,14 +491,19 @@ _updateTrumpSuitIconPosition() {
     const padY = Math.round(38 * uiScale.scale);
 
     const pDeck = this.scene.resolve(deckM);
+    const leftHanded = GameSettings.handedness === 'left';
+    const sceneRect = this.app.sceneEl.getBoundingClientRect();
+    const iconLeft = leftHanded
+      ? Math.max(sceneRect.left + padX, Math.min(sceneRect.left + this.scene.width - iconW - padX, sceneRect.left + pDeck.x - iconW / 2))
+      : padX;
 
     if (!this.trumpTaken) {
-      // ═══ Pos A: у левого края (как счётчик), НАД колодой ═══
-      this.trumpSuitEl.style.left = padX + 'px';
+      // Иконка следует за козырем: слева в правой раскладке, справа в левой.
+      this.trumpSuitEl.style.left = iconLeft + 'px';
       this.trumpSuitEl.style.top  = (pDeck.y - REAL.w / 2 - padY - iconH) + 'px';
     } else {
-      // ═══ Pos B: у левого края (как счётчик), ЦЕНТР колоды ═══
-      this.trumpSuitEl.style.left = padX + 'px';
+      // Позиция после того, как открытая карта ушла из колоды.
+      this.trumpSuitEl.style.left = iconLeft + 'px';
       this.trumpSuitEl.style.top  = (pDeck.y - iconH / 2) + 'px';
     }
     this.trumpSuitEl.style.transformOrigin = 'center center';
