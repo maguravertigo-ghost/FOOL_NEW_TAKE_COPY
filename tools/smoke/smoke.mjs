@@ -135,7 +135,7 @@ await step('DEV buttons have a compact mobile collapse strip', async () => {
 
 await step('main menu exposes the current test version beside the author name', async () => {
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
-  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.15';") ||
+  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.16';") ||
       !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
     throw new Error('main-menu version is missing or was not bumped');
   }
@@ -791,6 +791,7 @@ await step('mobile trump-suit icon stays inset from the correct scene edge in bo
   const { GameSession } = await import('file://' + path.join(ROOT, 'js/game/game_session.js'));
   const { GameSettings } = await import('file://' + path.join(ROOT, 'js/game/settings.js'));
   const { uiScale } = await import('file://' + path.join(ROOT, 'js/ui/ui_scale.js'));
+  const { REAL } = await import('file://' + path.join(ROOT, 'js/game/constants.js'));
   const session = Object.create(GameSession.prototype);
   const previousMobile = uiScale.isMobile;
   const previousHand = GameSettings.handedness;
@@ -808,7 +809,9 @@ await step('mobile trump-suit icon stays inset from the correct scene edge in bo
   const leftLeft = parseFloat(session.trumpSuitEl.style.left);
   const iconWidth = parseFloat(session.trumpSuitEl.style.width);
   const pad = Math.round(4 * uiScale.scale);
-  if (rightLeft !== 120 + pad || leftLeft !== 120 + 800 - iconWidth - pad) {
+  const expectedTop = 200 - REAL.w / 2 - Math.round(38 * uiScale.scale) - iconWidth;
+  if (rightLeft !== pad || leftLeft !== 800 - iconWidth - pad
+      || parseFloat(session.trumpSuitEl.style.top) !== expectedTop) {
     throw new Error(`icon not anchored to scene edges: right=${rightLeft}, left=${leftLeft}`);
   }
   uiScale.isMobile = previousMobile;
