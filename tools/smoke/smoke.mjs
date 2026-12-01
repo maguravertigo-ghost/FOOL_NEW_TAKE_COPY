@@ -135,7 +135,7 @@ await step('DEV buttons have a compact mobile collapse strip', async () => {
 
 await step('main menu exposes the current test version beside the author name', async () => {
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
-  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.11';") ||
+  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.12';") ||
       !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
     throw new Error('main-menu version is missing or was not bumped');
   }
@@ -733,7 +733,7 @@ await step('expert pogons require the opponent to be unable to cover the entire 
   if (session._getCardLegalSlots(card('7', 'hearts')).some(slot => slot.kind === 'atk')) throw new Error('throw-in capacity should stop at five with two cards remaining');
 });
 
-await step('left-handed setting mirrors the whole scene and keeps EN/TR labels available', async () => {
+await step('left-handed setting mirrors only side stations; table and hands remain in place', async () => {
   const { GameSettings } = await import('file://' + path.join(ROOT, 'js/game/settings.js'));
   const { SceneLayout } = await import('file://' + path.join(ROOT, 'js/game/scene_layout.js'));
   const makeRegistry = () => {
@@ -752,7 +752,10 @@ await step('left-handed setting mirrors the whole scene and keeps EN/TR labels a
   SceneLayout.apply(left, scene);
   if (Math.abs(right.values.get('deck').x + left.values.get('deck').x - 1) > 1e-9
       || Math.abs(right.values.get('discard').x + left.values.get('discard').x - 1) > 1e-9
-      || left.values.get('trump').angle !== -right.values.get('trump').angle) {
+      || left.values.get('trump').angle !== -right.values.get('trump').angle
+      || left.values.get('table_atk_0').x !== right.values.get('table_atk_0').x
+      || left.values.get('table_def_0').angle !== right.values.get('table_def_0').angle
+      || left.values.get('acc_player_L').x !== right.values.get('acc_player_L').x) {
     throw new Error('left-handed anchors were not mirrored across the table');
   }
   const [ru, en, tr] = await Promise.all(['ru', 'en', 'tr'].map(async lang => {

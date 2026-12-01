@@ -183,9 +183,14 @@ export class SceneLayout {
 
     // ---- локальный помощник: вход в пикселях, в реестр — в долях ----
     const leftHanded = GameSettings.handedness === 'left';
-    const put = (name, xPx, yPx, angle = 0) =>
-      this._put(reg, name, (leftHanded ? W - xPx : xPx) / W, yPx / H,
-        leftHanded ? -angle : angle);
+    const sideAnchors = new Set(['deck', 'ark', 'sub_ark', 'trump', 'discard']);
+    const mobileHandShift = leftHanded && uiScale.isMobile ? -2 * C.tableShiftXH * cw : 0;
+    const put = (name, xPx, yPx, angle = 0) => {
+      const mirrorSideAnchor = leftHanded && sideAnchors.has(name);
+      const x = mirrorSideAnchor ? W - xPx : xPx;
+      const mirroredAngle = leftHanded && name === 'trump' ? -angle : angle;
+      this._put(reg, name, (x + mobileHandShift) / W, yPx / H, mirroredAngle);
+    };
 
     // ---- запись в реестр ----
     put('center',  cxPx,     cyPx);
