@@ -323,7 +323,7 @@ export class GameSession {
     const deckM = this.markers.get('deck');
     const N = this.stack.length;
     this.stack.forEach((c, i) => {
-      c.setPixelOffset(i * C.deckStackDx * cw, i * C.deckStackDy * ch);
+      c.setPixelOffset(i * C.deckStackDx * cw * (GameSettings.handedness === 'left' ? -1 : 1), i * C.deckStackDy * ch);
       c.setZIndex(50 + (N - 1 - i));
       c.marker = deckM;
       c.relayout(this.scene);
@@ -400,10 +400,12 @@ _positionDeckShadow() {
   const p = this.scene.resolve(deckM);
 
   const N = Math.max(1, this.stack.length);
-  const w = cw + (N - 1) * C.deckStackDx * cw;
+  const stackExtentX = (N - 1) * C.deckStackDx * cw;
+  const w = cw + stackExtentX;
   const h = ch + (N - 1) * C.deckStackDy * ch;
+  const stackLeft = GameSettings.handedness === 'left' ? -stackExtentX : 0;
 
-  this.deckShadow.style.left   = (p.x - cw / 2) + 'px';
+  this.deckShadow.style.left   = (p.x - cw / 2 + stackLeft) + 'px';
   this.deckShadow.style.top    = (p.y - ch / 2) + 'px';
   this.deckShadow.style.width  = w + 'px';
   this.deckShadow.style.height = h + 'px';
@@ -1610,13 +1612,15 @@ el.querySelector('[data-action="ad"]').addEventListener('click', async () => {
     const C = SceneLayout.config;
     const frameT = C.frameT * H;
     const frameR = W - C.frameR * W;
-    const frameB = H - C.frameB * H;
-
+    const frameL = C.frameR * W;
+    const leftHanded = GameSettings.handedness === 'left';
+    const cornerX = leftHanded ? frameL : frameR;
     const size = Math.round(H * 0.15);
 
     const cornerPos = (side) => {
-      if (side === 'cpu') return { x: frameR - size / 2, y: frameT + size / 2 };
-      return                    { x: frameR - size / 2, y: frameB - size / 2 };
+      const x = cornerX + (leftHanded ? size / 2 : -size / 2);
+      if (side === 'cpu') return { x, y: frameT + size / 2 };
+      return { x, y: frameB - size / 2 };
     };
 
     // --- элементы на сцене ---
@@ -2771,9 +2775,9 @@ _repositionActionButton() {
   const aiH = Math.round(bw * 264 / 642);
   const btnH = REAL.h;
 
-  const jokerRight = W - R;
-  const jokerCx    = W - jokerRight - bw / 2;
-  const jokerLeft  = jokerCx - bw / 2;
+  const jokerLeft = GameSettings.handedness === 'left'
+    ? (isMobile ? 0 : C.frameL * W)
+    : R - bw;
 
   const btnTop = yPx + (isMobile ? 20 : 40);
   this.actionBtn.style.left   = (r.left + jokerLeft) + 'px';

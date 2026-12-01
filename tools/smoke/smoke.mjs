@@ -135,7 +135,7 @@ await step('DEV buttons have a compact mobile collapse strip', async () => {
 
 await step('main menu exposes the current test version beside the author name', async () => {
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
-  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.10';") ||
+  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.11';") ||
       !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
     throw new Error('main-menu version is missing or was not bumped');
   }
@@ -731,6 +731,40 @@ await step('expert pogons require the opponent to be unable to cover the entire 
   if (!session._getCardLegalSlots(card('7', 'hearts')).some(slot => slot.kind === 'atk')) throw new Error('capacity should still allow one more attack up to five total');
   session.round.table.push({ atk: card('6', 'hearts'), def: null });
   if (session._getCardLegalSlots(card('7', 'hearts')).some(slot => slot.kind === 'atk')) throw new Error('throw-in capacity should stop at five with two cards remaining');
+});
+
+await step('left-handed setting mirrors the whole scene and keeps EN/TR labels available', async () => {
+  const { GameSettings } = await import('file://' + path.join(ROOT, 'js/game/settings.js'));
+  const { SceneLayout } = await import('file://' + path.join(ROOT, 'js/game/scene_layout.js'));
+  const makeRegistry = () => {
+    const values = new Map();
+    return { values, tryGet: name => values.get(name) || null, set: (name, x, y, angle) => {
+      const marker = { name, x, y, angle }; values.set(name, marker); return marker;
+    } };
+  };
+  const scene = { width: 1200, height: 700 };
+  const right = makeRegistry();
+  GameSettings.handedness = 'right';
+  SceneLayout.setPreset('desktop');
+  SceneLayout.apply(right, scene);
+  const left = makeRegistry();
+  GameSettings.handedness = 'left';
+  SceneLayout.apply(left, scene);
+  if (Math.abs(right.values.get('deck').x + left.values.get('deck').x - 1) > 1e-9
+      || Math.abs(right.values.get('discard').x + left.values.get('discard').x - 1) > 1e-9
+      || left.values.get('trump').angle !== -right.values.get('trump').angle) {
+    throw new Error('left-handed anchors were not mirrored across the table');
+  }
+  const [ru, en, tr] = await Promise.all(['ru', 'en', 'tr'].map(async lang => {
+    const module = await import('file://' + path.join(ROOT, `js/i18n/${lang}.js`));
+    return lang === 'ru' ? module.RU : lang === 'en' ? module.EN : module.TR;
+  }));
+  for (const dict of [ru, en, tr]) {
+    if (!dict['settings.handedness'] || !dict['settings.leftHanded'] || !dict['settings.rightHanded']) {
+      throw new Error('handedness preference is not translated in RU/EN/TR');
+    }
+  }
+  GameSettings.handedness = 'right';
 });
 
 await step('dev move logger captures player and AI context without affecting game logic', async () => {

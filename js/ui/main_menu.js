@@ -43,7 +43,7 @@ const LANG_FLAGS_SVG = {
   tr: 'assets/flags/tr.svg',
 };
 const LANG_FLAGS_EMOJI = { ru: '🇷🇺', en: '🇬🇧', tr: '🇹🇷' };
-const APP_TEST_VERSION = 'v0.3.0-test.10';
+const APP_TEST_VERSION = 'v0.3.0-test.11';
 
 // Возвращает HTML-строку с <img> (с onerror → эмодзи через замену на текст)
 const langFlagHTML = (code) => {
@@ -1456,6 +1456,9 @@ _openLang() {
 	  { label: t('settings.on'), val: true }, { label: t('settings.off'), val: false }]));
 	rows.appendChild(this._makeRow(t('settings.showDeckCounter'), 'showDeckCounter', [
 	  { label: t('settings.on'), val: true }, { label: t('settings.off'), val: false }]));
+	rows.appendChild(this._makeRow(t('settings.handedness'), 'handedness', [
+	  { label: t('settings.rightHanded'), val: 'right' },
+	  { label: t('settings.leftHanded'), val: 'left' }]));
 	rows.appendChild(this._makeRow(t('settings.aiLevel'), 'aiLevel', [
 	  { label: t('settings.aiNovice'), val: 1 },
 	  { label: t('settings.aiNormal'), val: 2 },

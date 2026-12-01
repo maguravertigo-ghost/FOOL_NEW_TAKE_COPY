@@ -1,5 +1,6 @@
 import { ASSETS } from '../assets.js';
 import { SceneLayout } from '../game/scene_layout.js';
+import { GameSettings } from '../game/settings.js';
 import { Progress } from '../game/progress.js';
 import { uiScale } from './ui_scale.js';
 import { t } from '../i18n/index.js';
@@ -360,6 +361,8 @@ export class CoinToss {
     const C = SceneLayout.config;
     const frameT = C.frameT * H;
     const frameR = W - C.frameR * W;
+    const frameL = C.frameR * W;
+    const cornerX = GameSettings.handedness === 'left' ? frameL : frameR;
     const frameB = H - C.frameB * H;
 
     const kEnd  = 0.8;
@@ -367,10 +370,10 @@ export class CoinToss {
     const chEnd = this._coinH * kEnd;
 
     if (st.side === 'cpu') {
-      st.endX = frameR - cwEnd / 2;
+      st.endX = cornerX + (GameSettings.handedness === 'left' ? cwEnd / 2 : -cwEnd / 2);
       st.endY = frameT + chEnd / 2;
     } else {
-      st.endX = frameR - cwEnd / 2;
+      st.endX = cornerX + (GameSettings.handedness === 'left' ? cwEnd / 2 : -cwEnd / 2);
       st.endY = frameB - chEnd / 2;
     }
 
@@ -449,6 +452,8 @@ export class CoinToss {
     const C = SceneLayout.config;
     const frameT = C.frameT * H;
     const frameR = W - C.frameR * W;
+    const frameL = C.frameR * W;
+    const cornerX = GameSettings.handedness === 'left' ? frameL : frameR;
     const frameB = H - C.frameB * H;
 
     const kEnd  = 0.8;
@@ -457,10 +462,10 @@ export class CoinToss {
 
     let endX, endY;
     if (side === 'cpu') {
-      endX = frameR - cwEnd / 2;
+      endX = cornerX + (GameSettings.handedness === 'left' ? cwEnd / 2 : -cwEnd / 2);
       endY = frameT + chEnd / 2;
     } else {
-      endX = frameR - cwEnd / 2;
+      endX = cornerX + (GameSettings.handedness === 'left' ? cwEnd / 2 : -cwEnd / 2);
       endY = frameB - chEnd / 2;
     }
 

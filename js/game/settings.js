@@ -15,6 +15,7 @@ export const DEFAULT_SETTINGS = {
   moveHints: true,   // показывать красные блоки на нелегальных картах
   showDeckCounter: true,   // счётчик карт на колоде
   aiLevel: 1,               // 1 = новичок, 2 = обычный, 3 = эксперт
+  handedness: 'right',       // right = current layout; left = mirrored layout
 };
 
 function load() {

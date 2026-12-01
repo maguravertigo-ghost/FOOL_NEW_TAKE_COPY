@@ -1000,7 +1000,7 @@ async _startGameFromMenu(mode) {
     if (this.deckStackCards) {
       const cw = REAL.w, ch = REAL.h;
       this.deckStackCards.forEach((c, i) => {
-        c.setPixelOffset(i * C.deckStackDx * cw, i * C.deckStackDy * ch);
+        c.setPixelOffset(i * C.deckStackDx * cw * (GameSettings.handedness === 'left' ? -1 : 1), i * C.deckStackDy * ch);
         c.relayout(this.scene);
       });
       if (this.session && this.session._positionDeckShadow) {
@@ -1040,15 +1040,17 @@ async _startGameFromMenu(mode) {
       // На мобилке колода уходит за край (frameL < 0) — поэтому
       // для кнопки паузы используем фиксированный отступ от края.
       const pad = Math.round(10 * uiScale.scale);
-      L = pad;
-      T = pad;
       // Размер примерно вдвое меньше десктопного
       size = Math.max(36, Math.min(48, Math.min(W, H) * 0.09));
+      L = GameSettings.handedness === 'left' ? W - size - pad : pad;
+      T = pad;
     } else {
       const C = SceneLayout.config;
-      L = C.frameL * W;
-      T = C.frameT * H;
       size = Math.max(60, Math.min(76, Math.min(W, H) * 0.055));
+      L = GameSettings.handedness === 'left'
+        ? W - C.frameR * W - size
+        : C.frameL * W;
+      T = C.frameT * H;
     }
 
     this.settingsBtn.style.left   = (r.left + L) + 'px';

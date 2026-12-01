@@ -1,4 +1,5 @@
 import { ASSETS } from '../assets.js';
+import { GameSettings } from '../game/settings.js';
 
 const JOKER_W = 642;
 const JOKER_H = 631;
@@ -18,6 +19,7 @@ export class Joker {
     this.el.className = 'joker';
     this.el.innerHTML = `<img class="joker__img" alt="" draggable="false">`;
     this.imgEl = this.el.querySelector('.joker__img');
+    if (GameSettings.handedness === 'left') this.imgEl.style.transform = 'scaleX(-1)';
     document.body.appendChild(this.el);
     this.setEmotion('neutral');
   }

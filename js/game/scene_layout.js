@@ -1,5 +1,6 @@
 import { REAL } from './constants.js';
 import { uiScale } from '../ui/ui_scale.js';
+import { GameSettings } from './settings.js';
 
 export const DEFAULTS = {
   frameL: 0.0055,
@@ -181,8 +182,10 @@ export class SceneLayout {
     const slotX = (i) => tblL + slotStep * i;
 
     // ---- локальный помощник: вход в пикселях, в реестр — в долях ----
+    const leftHanded = GameSettings.handedness === 'left';
     const put = (name, xPx, yPx, angle = 0) =>
-      this._put(reg, name, xPx / W, yPx / H, angle);
+      this._put(reg, name, (leftHanded ? W - xPx : xPx) / W, yPx / H,
+        leftHanded ? -angle : angle);
 
     // ---- запись в реестр ----
     put('center',  cxPx,     cyPx);
