@@ -2782,9 +2782,14 @@ _repositionActionButton() {
   const aiH = Math.round(bw * 264 / 642);
   const btnH = REAL.h;
 
+  // The action button's endgame halo can reach 36px beyond its border.
+  // Keep a little more than that inside the actual scene on both sides.
+  const glowInset = Math.ceil(40 * Math.max(1, uiScale.scale));
+  const minSceneX = glowInset;
+  const maxSceneX = Math.max(minSceneX, W - bw - glowInset);
   const jokerLeft = GameSettings.handedness === 'left'
-    ? (isMobile ? 0 : C.frameL * W)
-    : R - bw;
+    ? Math.max(minSceneX, isMobile ? 0 : C.frameL * W)
+    : Math.min(maxSceneX, R - bw);
 
   const btnTop = yPx + (isMobile ? 20 : 40);
   this.actionBtn.style.left   = (r.left + jokerLeft) + 'px';
