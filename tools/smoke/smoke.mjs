@@ -135,7 +135,7 @@ await step('DEV buttons have a compact mobile collapse strip', async () => {
 
 await step('main menu exposes the current test version beside the author name', async () => {
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
-  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.14';") ||
+  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.15';") ||
       !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
     throw new Error('main-menu version is missing or was not bumped');
   }
@@ -785,6 +785,34 @@ await step('left-handed setting mirrors only side stations; table and hands rema
     }
   }
   GameSettings.handedness = 'right';
+});
+
+await step('mobile trump-suit icon stays inset from the correct scene edge in both hand layouts', async () => {
+  const { GameSession } = await import('file://' + path.join(ROOT, 'js/game/game_session.js'));
+  const { GameSettings } = await import('file://' + path.join(ROOT, 'js/game/settings.js'));
+  const { uiScale } = await import('file://' + path.join(ROOT, 'js/ui/ui_scale.js'));
+  const session = Object.create(GameSession.prototype);
+  const previousMobile = uiScale.isMobile;
+  const previousHand = GameSettings.handedness;
+  uiScale.isMobile = true;
+  session.trumpSuitEl = { style: {} };
+  session.trumpTaken = false;
+  session.scene = { width: 800, height: 450, resolve: () => ({ x: 15, y: 200 }) };
+  session.app = { sceneEl: { getBoundingClientRect: () => ({ left: 120, top: 40, width: 800, height: 450 }) } };
+  session.markers = { get: () => ({ x: 0.2, y: 0.5, angle: 90 }) };
+  GameSettings.handedness = 'right';
+  session._updateTrumpSuitIconPosition();
+  const rightLeft = parseFloat(session.trumpSuitEl.style.left);
+  GameSettings.handedness = 'left';
+  session._updateTrumpSuitIconPosition();
+  const leftLeft = parseFloat(session.trumpSuitEl.style.left);
+  const iconWidth = parseFloat(session.trumpSuitEl.style.width);
+  const pad = Math.round(4 * uiScale.scale);
+  if (rightLeft !== 120 + pad || leftLeft !== 120 + 800 - iconWidth - pad) {
+    throw new Error(`icon not anchored to scene edges: right=${rightLeft}, left=${leftLeft}`);
+  }
+  uiScale.isMobile = previousMobile;
+  GameSettings.handedness = previousHand;
 });
 
 await step('dev move logger captures player and AI context without affecting game logic', async () => {

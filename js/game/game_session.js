@@ -494,17 +494,17 @@ _updateTrumpSuitIconPosition() {
     const leftHanded = GameSettings.handedness === 'left';
     const sceneRect = this.app.sceneEl.getBoundingClientRect();
     const iconLeft = leftHanded
-      ? Math.max(sceneRect.left + padX, Math.min(sceneRect.left + this.scene.width - iconW - padX, sceneRect.left + pDeck.x - iconW / 2))
-      : padX;
+      ? sceneRect.left + this.scene.width - iconW - padX
+      : sceneRect.left + padX;
 
     if (!this.trumpTaken) {
       // Иконка следует за козырем: слева в правой раскладке, справа в левой.
       this.trumpSuitEl.style.left = iconLeft + 'px';
-      this.trumpSuitEl.style.top  = (pDeck.y - REAL.w / 2 - padY - iconH) + 'px';
+      this.trumpSuitEl.style.top  = (sceneRect.top + pDeck.y - REAL.w / 2 - padY - iconH) + 'px';
     } else {
       // Позиция после того, как открытая карта ушла из колоды.
       this.trumpSuitEl.style.left = iconLeft + 'px';
-      this.trumpSuitEl.style.top  = (pDeck.y - iconH / 2) + 'px';
+      this.trumpSuitEl.style.top  = (sceneRect.top + pDeck.y - iconH / 2) + 'px';
     }
     this.trumpSuitEl.style.transformOrigin = 'center center';
     this.trumpSuitEl.style.transform = `rotate(0deg)`;
@@ -519,8 +519,9 @@ _updateTrumpSuitIconPosition() {
     this.trumpSuitEl.style.display = 'flex';
 
     const p = this.scene.resolve(trumpM);
-    this.trumpSuitEl.style.left = (p.x - iconW / 2) + 'px';
-    this.trumpSuitEl.style.top  = (p.y - iconH / 2) + 'px';
+    const sceneRect = this.app.sceneEl.getBoundingClientRect();
+    this.trumpSuitEl.style.left = (sceneRect.left + p.x - iconW / 2) + 'px';
+    this.trumpSuitEl.style.top  = (sceneRect.top + p.y - iconH / 2) + 'px';
     this.trumpSuitEl.style.transformOrigin = 'center center';
     this.trumpSuitEl.style.transform = `rotate(${trumpM.angle || 0}deg)`;
   }
