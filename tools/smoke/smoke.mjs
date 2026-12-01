@@ -135,7 +135,7 @@ await step('DEV buttons have a compact mobile collapse strip', async () => {
 
 await step('main menu exposes the current test version beside the author name', async () => {
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
-  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.9';") ||
+  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.10';") ||
       !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
     throw new Error('main-menu version is missing or was not bumped');
   }
@@ -706,6 +706,31 @@ await step('expert AI counts public discards and does not peek at hidden cards',
   if (resourceExpert.decide().card.data.rank !== '7') throw new Error('expert dumped an ace instead of a low matching card');
   resourceSession.app.accordionCpu.cards = [makeCard('A', 'clubs'), makeCard('A', 'diamonds')];
   if (resourceExpert.decide().type !== 'done') throw new Error('expert dumped a second ace when it could preserve its hand');
+});
+
+await step('expert pogons require the opponent to be unable to cover the entire stack; throw-ins use remaining defense capacity', async () => {
+  const { GameSession } = await import('file://' + path.join(ROOT, 'js/game/game_session.js'));
+  const session = Object.create(GameSession.prototype);
+  session.trump = 'hearts';
+  const card = (rank, suit) => ({ data: { rank, suit } });
+  if (!session._opponentCanCoverAll([card('K', 'clubs'), card('A', 'hearts')], [card('7', 'clubs'), card('8', 'clubs')])) {
+    throw new Error('distinct beaters should cover both attacks');
+  }
+  if (session._opponentCanCoverAll([card('K', 'clubs')], [card('7', 'clubs'), card('8', 'clubs')])) {
+    throw new Error('one card cannot cover two pogon cards');
+  }
+  session.round = { move: 'player', phase: 'A_ADD', table: [
+    { atk: card('7', 'clubs'), def: card('8', 'clubs') },
+    { atk: card('9', 'spades'), def: card('10', 'spades') },
+    { atk: card('J', 'diamonds'), def: card('Q', 'diamonds') },
+  ] };
+  session._defenderHandSize = () => 2;
+  const slots = session._getCardLegalSlots(card('7', 'hearts'));
+  if (!slots.some(slot => slot.kind === 'atk')) throw new Error('failed to allow the two remaining potential covers as throw-ins');
+  session.round.table.push({ atk: card('6', 'clubs'), def: null });
+  if (!session._getCardLegalSlots(card('7', 'hearts')).some(slot => slot.kind === 'atk')) throw new Error('capacity should still allow one more attack up to five total');
+  session.round.table.push({ atk: card('6', 'hearts'), def: null });
+  if (session._getCardLegalSlots(card('7', 'hearts')).some(slot => slot.kind === 'atk')) throw new Error('throw-in capacity should stop at five with two cards remaining');
 });
 
 await step('dev move logger captures player and AI context without affecting game logic', async () => {

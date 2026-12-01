@@ -2428,8 +2428,9 @@ _getCardLegalSlots(card) {
     if (!canAddToTable(card, tR)) return out;
 
     if (r.phase === 'A_ADD') {
-		if (r.table.length >= 6) return out;   // NEW
-      out.push({ kind: 'atk', index: r.table.length });
+      const alreadyCovered = r.table.filter(pair => pair.def).length;
+      const potentialCapacity = Math.min(6, defSize + alreadyCovered);
+      if (r.table.length < potentialCapacity) out.push({ kind: 'atk', index: r.table.length });
       return out;
     }
 
@@ -2566,6 +2567,29 @@ _confirmSlot(slot) {
     return canTranslate(card, atk, tableHasDef, { unbeatenCount, opponentHandSize });
   }
 
+  _opponentCanCoverAll(defenderHand, attacks) {
+    if (attacks.length > defenderHand.length) return false;
+    const options = attacks.map(target => defenderHand
+      .map((card, index) => ({ card, index }))
+      .filter(x => canBeat(x.card, target, this.trump))
+      .map(x => x.index)
+      .sort((a, b) => a - b));
+    // Наименьшее число вариантов сначала — точное matching для небольших рук.
+    options.sort((a, b) => a.length - b.length);
+    const used = new Set();
+    const match = (i) => {
+      if (i === options.length) return true;
+      for (const index of options[i]) {
+        if (used.has(index)) continue;
+        used.add(index);
+        if (match(i + 1)) return true;
+        used.delete(index);
+      }
+      return false;
+    };
+    return match(0);
+  }
+
   /** Кто сейчас в защите (противоположный атакующему). */
   _defenderSide() {
     return (this.round.attack === 'player') ? 'cpu' : 'player';
@@ -2589,9 +2613,13 @@ _confirmSlot(slot) {
     const hand = acc.cards;
     if (hand.length === 0 || hand.length > 6) return null;
 
-    // 1. ПОГОНЫ — все карты одного ранга
+    // 1. ПОГОНЫ — все карты одного ранга. На эксперте кнопка доступна
+    // только если защитник не может покрыть каждую карту отдельной картой.
     const ranks = new Set(hand.map(c => c.data.rank));
-    if (ranks.size === 1) return 'pogony';
+    if (ranks.size === 1) {
+      if (this.ai.level < 3 || !this._opponentCanCoverAll(opp.cards, hand)) return 'pogony';
+      // Если всю пачку можно отбить, обычный ход остаётся доступен.
+    }
 
     // 2. ВСЁ — строгая последовательность козырей, которую ИИ не может побить
     const oppHand = opp.cards;

@@ -427,7 +427,9 @@ export class AI {
   _decideAdd() {
     const r = this.s.round;
     if (this.defSize === 0) return { type: 'pass' };
-    if (r.table.length >= 6) return { type: 'pass' };
+    const alreadyCovered = r.table.filter(pair => pair.def).length;
+    const potentialCapacity = Math.min(6, this.defSize + alreadyCovered);
+    if (r.table.length >= potentialCapacity) return { type: 'pass' };
 
     if (this.s._devForceAIAdd) {
       const tR = tableRanks(r.table);
