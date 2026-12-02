@@ -135,7 +135,7 @@ await step('DEV buttons have a compact mobile collapse strip', async () => {
 
 await step('main menu exposes the current test version beside the author name', async () => {
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
-  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.18';") ||
+  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.19';") ||
       !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
     throw new Error('main-menu version is missing or was not bumped');
   }
@@ -816,6 +816,21 @@ await step('mobile trump-suit icon stays inset from the correct scene edge in bo
   }
   uiScale.isMobile = previousMobile;
   GameSettings.handedness = previousHand;
+});
+
+await step('busy table-clear animation immediately marks the player button as unavailable', async () => {
+  const { GameSession } = await import('file://' + path.join(ROOT, 'js/game/game_session.js'));
+  const session = Object.create(GameSession.prototype);
+  session.actionBtn = { textContent: '', disabled: false, dataset: {} };
+  session._victoryPending = false;
+  session._gameOverPending = false;
+  session._busy = true;
+  session._kbdFocusOnButton = false;
+  session.round = { phase: 'A_ADD', move: 'player' };
+  session._updateButton();
+  if (!session.actionBtn.disabled || session.actionBtn.dataset.state !== 'wait') {
+    throw new Error('action button stayed visually actionable during card clearing');
+  }
 });
 
 await step('dev move logger captures player and AI context without affecting game logic', async () => {

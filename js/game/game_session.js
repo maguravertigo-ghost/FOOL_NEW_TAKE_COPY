@@ -750,6 +750,7 @@ _showTrumpSuitIcon() {
     if (this._busy) return;
     if (this._finishingGame) return;
     this._busy = true;
+    this._updateButton();
 
     // ---- проверка завершения ----
     const finished = this._checkImmediateEnd();
@@ -2836,6 +2837,16 @@ _repositionActionButton() {
     if (this._victoryPending) return;
 
     const r = this.round;
+
+    // During card flights/round collection the player has no action. Hide the
+    // previous actionable label immediately instead of leaving a bright PASS.
+    if (this._busy && !this._gameOverPending) {
+      this.actionBtn.textContent = '...';
+      this.actionBtn.disabled = true;
+      this.actionBtn.dataset.state = 'wait';
+      if (this._kbdFocusOnButton) this._clearKbdFocus();
+      return;
+    }
 
     // Фаза END — идёт дораздача карт, ничего не показываем.
     // Кнопка недоступна, поэтому не должна оставаться точкой клавиатурного фокуса.
