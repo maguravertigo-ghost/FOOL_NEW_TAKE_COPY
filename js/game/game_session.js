@@ -133,8 +133,15 @@ export class GameSession {
 	this.deckShadow = null;
 	
 	this._gameOverShown = false;
-	this._gameOverPending = false;
-	this._victoryPending = false;
+  this._gameOverPending = false;
+  this._victoryPending = false;
+  this._finishInteractionReadyAt = 0;
+  this._resultsButtonsReadyAt = 0;
+  if (this._finishInteractionTimer) clearTimeout(this._finishInteractionTimer);
+  this._finishInteractionTimer = null;
+    this._finishInteractionReadyAt = 0;
+    this._resultsButtonsReadyAt = 0;
+    this._finishInteractionTimer = null;
 	this._victoryResolve = null;
 	this._kbdFocusOnButton = false;
 	
@@ -1047,6 +1054,7 @@ async _animateTake(cards, defender) {
     if (this._finishingGame) return;
     this._finishingGame = true;
     this._gameOverPending = true;
+    this._finishInteractionReadyAt = performance.now() + 400;
     if (this.devMoveLog) {
       this.devMoveLog.result = winner;
       this.devMoveLog.endedAt = new Date().toISOString();
@@ -1094,7 +1102,10 @@ async _animateTake(cards, defender) {
 
     // Сессию могли уничтожить пока ждали клик/прогресс (выход в меню) — выходим
     if (this._destroyed) return;
-
+    // Give the finishing gesture time to end before presenting result controls.
+    await sleep(400);
+    if (this._destroyed) return;
+    this._resultsButtonsReadyAt = performance.now() + 400;
     this._showGameOver(winner);
   }
 
@@ -1411,7 +1422,9 @@ else                           this._jokerFrame('five');  // ничья
   // JS-синхронизация больше не нужна.
 
 
+  this._resultsButtonsReadyAt = performance.now() + 400;
 	el.querySelector('[data-action="replay"]').addEventListener('click', async () => {
+      if (performance.now() < this._resultsButtonsReadyAt) return;
 	  audio.playSfx('tap');
 	  if (this._goReplay) return;
 	  this._goReplay = true;
@@ -1427,6 +1440,7 @@ else                           this._jokerFrame('five');  // ничья
 	  }
 	});
 	el.querySelector('[data-action="menu"]').addEventListener('click', async () => {
+      if (performance.now() < this._resultsButtonsReadyAt) return;
 	  audio.playSfx('tap_up');
 	  if (this._goMenu) return;
 	  this._goMenu = true;
@@ -1443,6 +1457,7 @@ else                           this._jokerFrame('five');  // ничья
 	});
 
 el.querySelector('[data-action="ad"]').addEventListener('click', async () => {
+  if (performance.now() < this._resultsButtonsReadyAt) return;
   audio.playSfx('tap');
   const btn = el.querySelector('[data-action="ad"]');
   if (btn.disabled) return;
@@ -1569,6 +1584,7 @@ el.querySelector('[data-action="ad"]').addEventListener('click', async () => {
     `;
 
     bar.querySelector('[data-action="change-diff"]').addEventListener('click', () => {
+      if (performance.now() < this._resultsButtonsReadyAt) return;
       audio.playSfx('switch');
       GameSettings.aiLevel = targetLevel;
       saveSettings();
@@ -2782,14 +2798,9 @@ _repositionActionButton() {
   const aiH = Math.round(bw * 264 / 642);
   const btnH = REAL.h;
 
-  // The action button's endgame halo can reach 36px beyond its border.
-  // Keep a little more than that inside the actual scene on both sides.
-  const glowInset = Math.ceil(40 * Math.max(1, uiScale.scale));
-  const minSceneX = glowInset;
-  const maxSceneX = Math.max(minSceneX, W - bw - glowInset);
   const jokerLeft = GameSettings.handedness === 'left'
-    ? Math.max(minSceneX, isMobile ? 0 : C.frameL * W)
-    : Math.min(maxSceneX, R - bw);
+    ? (isMobile ? 0 : C.frameL * W)
+    : R - bw;
 
   const btnTop = yPx + (isMobile ? 20 : 40);
   this.actionBtn.style.left   = (r.left + jokerLeft) + 'px';
@@ -2946,7 +2957,9 @@ _jokerFrame(name) {
     if (!this.actionBtn || this.actionBtn.disabled) return;
 
     if (this._victoryPending) {
+      if (this._finishInteractionReadyAt && performance.now() < this._finishInteractionReadyAt) return;
       audio.playSfx('button_click');
+      if (this.actionBtn) this.actionBtn.disabled = true;
       this._victoryResolve?.();
       return;
     }

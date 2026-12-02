@@ -135,7 +135,7 @@ await step('DEV buttons have a compact mobile collapse strip', async () => {
 
 await step('main menu exposes the current test version beside the author name', async () => {
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
-  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.17';") ||
+  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.18';") ||
       !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
     throw new Error('main-menu version is missing or was not bumped');
   }
@@ -898,17 +898,21 @@ await step('hand card hit-test takes priority over overlapping action button', a
   const { GameSettings } = await import('file://' + path.join(ROOT, 'js/game/settings.js'));
   const { uiScale } = await import('file://' + path.join(ROOT, 'js/ui/ui_scale.js'));
   const previousHandedness = GameSettings.handedness;
-  const haloInset = Math.ceil(40 * Math.max(1, uiScale.scale));
+  const { SceneLayout } = await import('file://' + path.join(ROOT, 'js/game/scene_layout.js'));
+  const previousFrameL = SceneLayout.config.frameL;
+  const previousFrameR = SceneLayout.config.frameR;
+  SceneLayout.config.frameL = 0.02;
+  SceneLayout.config.frameR = 0.03;
   for (const handedness of ['right', 'left']) {
     GameSettings.handedness = handedness;
     layoutSession._repositionActionButton();
     const left = parseFloat(layoutSession.actionBtn.style.left);
-    const width = parseFloat(layoutSession.actionBtn.style.width);
-    if (left < haloInset || left + width > 1000 - haloInset) {
-      throw new Error(`${handedness} action-button glow can extend beyond the scene`);
-    }
+    const expected = handedness === 'left' ? 20 : 1000 - 30 - parseFloat(layoutSession.actionBtn.style.width);
+    if (left !== expected) throw new Error(`${handedness} action button no longer sits flush on its scene-side margin`);
   }
   GameSettings.handedness = previousHandedness;
+  SceneLayout.config.frameL = previousFrameL;
+  SceneLayout.config.frameR = previousFrameR;
   if (!/#action-btn\s*\{[^}]*z-index:\s*110/s.test(css)) throw new Error('action button z-index/layout unexpectedly changed');
   if (!/#hand-layer\s*\{[^}]*z-index:\s*120/s.test(css)) throw new Error('player hand layer must be above the action button');
 });

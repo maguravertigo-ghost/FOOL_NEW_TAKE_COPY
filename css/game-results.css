@@ -93,6 +93,11 @@ body.is-mobile .game-over__box button:focus {
    ================================================================ */
 
 /* info — «МОЙ ХОД», игрок не может нажать, но знает что делать */
+#action-btn:disabled:not([data-state="info"]) {
+  opacity: 0.4;
+  filter: grayscale(0.5);
+}
+
 #action-btn[data-state="info"]:disabled {
   color: #fff;
   background: linear-gradient(
