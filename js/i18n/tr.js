@@ -125,11 +125,18 @@ export const TR = {
   'game.btn.pass':        'PAS',
   'game.btn.take':        'ALIYORUM',
   'game.btn.myTurn':      'BENİM SIRAM',
+  'game.btn.beaten':      'YERİNE KONDU',
+  'game.btn.took':        'ALDIM',
+  'game.btn.cpuTaking':   'ALIYOR',
   'game.btn.pogony':      'APOLETLER!',
   'game.btn.vsyo':        'HEPSİ!',
 
   // ---- In-game: Joker phrases ----
   'game.ai.yourTurn':     'Senin sıran',
+  'game.ai.beaten':       'Hepsi kapandı!',
+  'game.ai.resultVictory':'Kazandım!',
+  'game.ai.resultCongrats':'Tebrikler!',
+  'game.ai.resultDraw':   'Berabere!',
   'game.ai.defended':     'Savundun! Ekle',
   'game.ai.take':         'Alıyorum, ekle',
   'game.ai.defend':       'Savun!',

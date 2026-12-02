@@ -117,11 +117,18 @@ export const EN = {
   'game.btn.pass':        'PASS',
   'game.btn.take':        'TAKE',
   'game.btn.myTurn':      'MY TURN',
+  'game.btn.beaten':      'BEATEN',
+  'game.btn.took':        'TOOK',
+  'game.btn.cpuTaking':   'TAKING',
   'game.btn.pogony':      'EPAULETTES!',
   'game.btn.vsyo':        'ALL!',
 
   // ---- In-game: Joker phrases ----
   'game.ai.yourTurn':     'Your turn',
+  'game.ai.beaten':       'All clear!',
+  'game.ai.resultVictory':'I won!',
+  'game.ai.resultCongrats':'Congratulations!',
+  'game.ai.resultDraw':   'A draw!',
   'game.ai.defended':     'Defended! Add more',
   'game.ai.take':         'Taking, add more',
   'game.ai.defend':       'Defend!',

@@ -127,11 +127,18 @@ export const RU = {
   'game.btn.pass':        'ПАС',
   'game.btn.take':        'БЕРУ',
   'game.btn.myTurn':      'МОЙ ХОД',
+  'game.btn.beaten':      'БИТО',
+  'game.btn.took':        'ЗАБРАЛ',
+  'game.btn.cpuTaking':   'ЗАБИРАЕТ',
   'game.btn.pogony':      'ПОГОНЫ!',
   'game.btn.vsyo':        'ВСЁ!',
 
   // ---- In-game: Joker phrases ----
   'game.ai.yourTurn':     'Твой ход',
+  'game.ai.beaten':       'Бито',
+  'game.ai.resultVictory':'Я победил!',
+  'game.ai.resultCongrats':'Поздравляю!',
+  'game.ai.resultDraw':   'Ничья!',
   'game.ai.defended':     'Отбился! Подкидывай',
   'game.ai.take':         'Забираю, подкидывай',
   'game.ai.defend':       'Отбивайся!',

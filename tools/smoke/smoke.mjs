@@ -135,7 +135,7 @@ await step('DEV buttons have a compact mobile collapse strip', async () => {
 
 await step('main menu exposes the current test version beside the author name', async () => {
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
-  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.19';") ||
+  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.20';") ||
       !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
     throw new Error('main-menu version is missing or was not bumped');
   }
@@ -816,6 +816,26 @@ await step('mobile trump-suit icon stays inset from the correct scene edge in bo
   }
   uiScale.isMobile = previousMobile;
   GameSettings.handedness = previousHand;
+});
+
+await step('action button and Joker show the correct round/result notices', async () => {
+  const { GameSession } = await import('file://' + path.join(ROOT, 'js/game/game_session.js'));
+  const session = Object.create(GameSession.prototype);
+  session.actionBtn = { textContent: '', disabled: false, dataset: {} };
+  session._victoryPending = false;
+  session._gameOverPending = false;
+  session._busy = true;
+  session._kbdFocusOnButton = false;
+  session._actionButtonNotice = { key: 'game.btn.beaten', state: 'info' };
+  session._aiMessageOverride = 'victory';
+  session.round = { phase: 'A_ADD', move: 'player' };
+  session._updateButton();
+  if (session.actionBtn.textContent !== 'БИТО' || !session.actionBtn.disabled || session.actionBtn.dataset.state !== 'info') {
+    throw new Error('beaten notice was not shown as disabled info');
+  }
+  session.aiMessageEl = { textContent: '' };
+  session._updateAIMessage();
+  if (session.aiMessageEl.textContent !== 'Я победил!') throw new Error('Joker did not announce its match win');
 });
 
 await step('busy table-clear animation immediately marks the player button as unavailable', async () => {

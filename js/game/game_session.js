@@ -142,6 +142,8 @@ export class GameSession {
     this._finishInteractionReadyAt = 0;
     this._resultsButtonsReadyAt = 0;
     this._finishInteractionTimer = null;
+    this._actionButtonNotice = null;
+    this._aiMessageOverride = null;
 	this._victoryResolve = null;
 	this._kbdFocusOnButton = false;
 	
@@ -766,6 +768,9 @@ _showTrumpSuitIcon() {
     this._deselect();
     for (const c of this.app.accordionPlayer.cards) c.setOverlay(false);
 
+    this._updateButton();
+    this._updateAIMessage();
+
     const allCards = [];
     for (const pair of r.table) {
       if (pair.atk) allCards.push(pair.atk);
@@ -787,6 +792,8 @@ _showTrumpSuitIcon() {
     }
 
     r.table = [];
+    this._actionButtonNotice = null;
+    this._aiMessageOverride = null;
     r.phase = 'END';
     this._updateHUD();
     this._updateButton();
@@ -1055,6 +1062,9 @@ async _animateTake(cards, defender) {
     if (this._finishingGame) return;
     this._finishingGame = true;
     this._gameOverPending = true;
+    this._actionButtonNotice = null;
+    this._aiMessageOverride = winner === 'cpu' ? 'victory' : winner === 'player' ? 'congrats' : 'draw';
+    this._updateAIMessage();
     this._finishInteractionReadyAt = performance.now() + 400;
     if (this.devMoveLog) {
       this.devMoveLog.result = winner;
@@ -1962,7 +1972,8 @@ card.setZIndex(1500);
           }
         }
       }
-      this._recordDevMove('take', side);
+	  this._recordDevMove('take', side);
+      if (side === 'player') this._actionButtonNotice = { key: 'game.btn.took', state: 'take' };
 	  console.log(`[${side}] take`);
 	  if (side === 'cpu') this._jokerFrame('sad');
 
@@ -1989,8 +2000,21 @@ card.setZIndex(1500);
 	  this._updateHandOverlays();
 	  if (r.move === 'cpu') this._scheduleCpu();
 	}
-  _attackerPass() { this._recordDevMove('pass', this.round.attack); this._endRound('discard'); }
-  _attackerDone() { this._recordDevMove('done', this.round.attack); this._endRound('take'); }
+  _attackerPass() {
+    this._recordDevMove('pass', this.round.attack);
+    if (this.round.table.length && this.round.table.every(pair => pair.def)) {
+      this._actionButtonNotice = { key: 'game.btn.beaten', state: 'info' };
+      this._aiMessageOverride = 'idle';
+    }
+    this._endRound('discard');
+  }
+  _attackerDone() {
+    this._recordDevMove('done', this.round.attack);
+    if (this.round.attack === 'player') {
+      this._actionButtonNotice = { key: 'game.btn.cpuTaking', state: 'info' };
+    }
+    this._endRound('take');
+  }
 
   onPause() {
     this._paused = true;
@@ -2838,6 +2862,14 @@ _repositionActionButton() {
 
     const r = this.round;
 
+    if (this._actionButtonNotice && !this._gameOverPending) {
+      this.actionBtn.textContent = t(this._actionButtonNotice.key);
+      this.actionBtn.disabled = true;
+      this.actionBtn.dataset.state = this._actionButtonNotice.state;
+      if (this._kbdFocusOnButton) this._clearKbdFocus();
+      return;
+    }
+
     // During card flights/round collection the player has no action. Hide the
     // previous actionable label immediately instead of leaving a bright PASS.
     if (this._busy && !this._gameOverPending) {
@@ -2901,6 +2933,17 @@ _jokerFrame(name) {
     if (!this.aiMessageEl) return;
     const r = this.round;
     let text = '...';
+    if (this._aiMessageOverride) {
+      const overrideKeys = {
+        victory: 'game.ai.resultVictory',
+        congrats: 'game.ai.resultCongrats',
+        draw: 'game.ai.resultDraw',
+        beaten: 'game.ai.beaten',
+      };
+      text = this._aiMessageOverride === 'idle' ? '...' : t(overrideKeys[this._aiMessageOverride] || 'game.ai.beaten');
+      this.aiMessageEl.textContent = text;
+      return;
+    }
 
     // Фаза дораздачи — джокер ждёт
     if (r.phase === 'END') {
