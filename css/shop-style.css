@@ -407,7 +407,7 @@
   min-width: 1.2em;
   text-align: right;
   color: #ffcf33;
-  font: 900 calc(var(--expert-star-size) * 0.48)/1 system-ui, sans-serif;
+  font: 900 calc(var(--expert-star-size) * 0.576)/1 system-ui, sans-serif;
   text-shadow: -1px -1px 2px #000, 1px 1px 3px #000, 0 0 5px #000;
 }
 
