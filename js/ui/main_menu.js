@@ -43,7 +43,7 @@ const LANG_FLAGS_SVG = {
   tr: 'assets/flags/tr.svg',
 };
 const LANG_FLAGS_EMOJI = { ru: '🇷🇺', en: '🇬🇧', tr: '🇹🇷' };
-const APP_TEST_VERSION = 'v0.3.0-test.26';
+const APP_TEST_VERSION = 'v0.3.0-test.27';
 
 // Возвращает HTML-строку с <img> (с onerror → эмодзи через замену на текст)
 const langFlagHTML = (code) => {
@@ -633,7 +633,7 @@ _updateQuestBadge() {
       // Dev preview uses a three-digit sample to verify alignment/overflow.
       wins.querySelector('.expert-win-mark__count').textContent = String(DEV_MODE ? 999 : modeWins);
       wins.title = `${modeWins} ${t('menu.expertWins')}`;
-      const markSize = this.hud.s(uiScale.isMobile ? 57.6 : 72);
+      const markSize = this.hud.s(uiScale.isMobile ? 80.64 : 72);
       wins.style.setProperty('--expert-star-size', `${markSize}px`);
       wins.style.setProperty('--expert-count-offset', `${markSize / 2 + this.hud.s(8)}px`);
     }
