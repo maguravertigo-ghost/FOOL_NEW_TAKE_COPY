@@ -397,7 +397,7 @@
   top: 0;
   transform: translateX(-50%);
   object-fit: contain;
-  filter: drop-shadow(0 0 2px #000);
+  filter: brightness(0) saturate(100%) invert(78%) sepia(92%) saturate(1200%) hue-rotate(3deg) brightness(105%) contrast(105%) drop-shadow(0 0 2px #000);
 }
 .expert-win-mark__count {
   position: absolute;
@@ -407,7 +407,7 @@
   min-width: 1.2em;
   text-align: right;
   color: #ffcf33;
-  font: 900 calc(var(--expert-star-size) * 1.44)/1 system-ui, sans-serif;
+  font: 900 calc(var(--expert-star-size) * 0.96)/1 system-ui, sans-serif;
   text-shadow: -1px -1px 2px #000, 1px 1px 3px #000, 0 0 5px #000;
 }
 
