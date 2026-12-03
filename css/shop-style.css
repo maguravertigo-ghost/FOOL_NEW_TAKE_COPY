@@ -380,7 +380,7 @@
 .expert-win-mark {
   position: absolute;
   left: 0;
-  top: 38.2%;
+  top: 50%;
   width: calc(var(--expert-star-size) * 3.5);
   height: var(--expert-star-size);
   transform: translateY(-50%);
