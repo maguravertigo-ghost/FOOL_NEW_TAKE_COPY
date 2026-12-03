@@ -207,6 +207,8 @@ export const TR = {
 
   // ---- Help ----
   'help.title':           'YARDIM',
+  'help.expert.text': "Uzman, en zorlu rakip seviyesidir. Her oyun modu düğmesinin yanındaki altın yıldız ve sayı, o modda Uzman'a karşı kazandığınız maçları gösterir; aktarmalı ve podkidnoy galibiyetleri ayrı sayılır. Sayaç ilk Uzman galibiyetinizden sonra görünür. Çaylak ve Normal seviyedeki galibiyetler sayılmaz.",
+  'help.expert.title': 'Uzman galibiyetleri',
   'help.scrollUp':        'Yukarı kaydır',
   'help.scrollDown':      'Aşağı kaydır',
   'help.close':           'MENÜYE',
@@ -240,7 +242,7 @@ export const TR = {
   'help.points.text':     'Oyunun iç para birimi. Şu şekilde kazanılır:<br><br>• <b>100</b> — zafer için<br>• <b>+50/+100/+250/+500</b> — apoletler için<br>• <b>250 + 50×N</b> — görev için (N — ilerleme)<br><br><b>Joker\'in Dükkanı</b>\'nda oyun dekorasyonları için harcanır.',
 
   'help.quest.title':     'Görev',
-  'help.quest.text':      'Her görev maddesi ayrı bir <b>kart değeridir</b> (6, 7, 8, … A). Tüm görevler hemen açıktır, herhangi bir sırayla tamamlanabilir.<br><br>Bir görevi ilerletmek için maçı <b>apoletlerle</b> bitirmelisiniz: son turda <b>APOLETLER!</b> düğmesine basarak o değerde bir veya daha fazla kart atın.<br><br>• <b>1 kart</b> tek değer → ilerleme 1<br>• <b>2 kart</b> → ilerleme 2<br>• <b>3 kart</b> → ilerleme 3<br>• <b>4 kart</b> → ilerleme 4 (maksimum)<br><br>Her ilerleme seviyesi için <b>ek stil puanı</b> verilir — aynı anda ne kadar çok aynı değerde kart attıysanız ödül o kadar yüksek.<br><br>Tüm klasik görevler (6–A) tamamlandığında <b>Sınav</b> açılır — <b>2, 3, 4, 5</b> değerleri için görevler eklenir. Bunlar sadece <b>52 kartlık</b> desteyle tamamlanabilir, <b>Ayarlar</b>\'da açılır. Sınavın diğer görevleri 36 kartlık desteyle de tamamlanabilir.<br><br>Menüdeki <b>GÖREV</b> düğmesindeki rozet, alınmamış ödüller olduğu anlamına gelir.',
+  'help.quest.text': 'Görevler aşamalar halinde ilerler. Her aşamada seçili destenin (36 veya 52 kart) rütbeleri ve apolet için atılması gereken aynı rütbeli kartların minimum sayısı belirlenir. Aktif aşamadaki uygun rütbeler herhangi bir sırayla tamamlanabilir. 1–4 ilerleme, aynı rütbeden atılan kart sayısına bağlıdır; iki veya daha fazla kart şartı olan aşamalarda bu minimum gerekir.<br><br>Sayılması için maçı kazanıp finalde <b>APOLETLER!</b> düğmesine basın. Tamamlanan ilerlemeyi <b>GÖREV</b> bölümünden alın. Aktif aşamanın tüm ödülleri alındığında sonraki aşama açılır ve görev ilerlemesi yeniden başlar.<br><br>Aşamalar önce 36, sonra 52 kartlık desteyle ilerler; sonraki aşamalarda apolet şartı yükselir. İlk 36 kartlık Klasik aşama tamamlanınca 2–5 rütbelerini içeren <b>Sınav</b> açılır; bu görevler için 52 kartlık deste gerekir. GÖREV düğmesindeki fiş, alınabilecek ödülleri gösterir.',
 
   'help.shop.title':      'Dükkan ve Stil',
   'help.shop.text':       '<b>Dükkan</b>\'da kart arkaları, <b>kart tasarımları</b> (ön yüz stilleri), renkler, masalar ve dekorasyonlar satılır. Kategoriler, satın alabileceğiniz bir ürün varsa yeşil renkte vurgulanır.<br><br>Satın alınan öğeler <b>STİL</b> bölümünde görünür — burada bunları mevcut oyun odası görünümüne (maça) uygulayabilirsiniz.',
@@ -249,7 +251,7 @@ export const TR = {
   'help.badges.text':     'STİL\'deki bir döşemede <b>NEW</b> — öğe satın alınmış ama henüz açılmamış. Üzerine tıklayın — rozet kaybolur. Menüdeki STİL düğmesinde NEW rozeti varsa görülmemiş öğeler vardır.<br><br>GÖREV düğmesindeki <b>fiş</b> — alınmamış ödüller.',
 
   'help.settings.title':  'Ayarlar',
-  'help.settings.text':   '• <b>Ses ve müzik</b> — açık/kapalı.<br>• <b>Destedeki kart</b> — 36 veya 52 kart.<br>• <b>Eldeki kartlar</b> — yelpaze veya düz çizgi.<br>• <b>Hamle ipuçları</b> — geçersiz kartlarda kırmızı işaretler.<br>• <b>Deste sayacı</b> — destede kalan kart sayısı.<br>• <b>AI seviyesi</b> — çaylak / normal / uzman.',
+  'help.settings.text': '• <b>Ses ve müzik</b> — aç/kapat.<br>• <b>Deste boyutu</b> — 36 veya 52 kart.<br>• <b>El düzeni</b> — yelpaze veya düz.<br>• <b>Hamle ipuçları</b> — geçersiz kartlarda kırmızı işaretler.<br>• <b>Deste sayacı</b> — kalan kart sayısı.<br>• <b>Yapay zeka seviyesi</b> — çaylak / normal / uzman.<br>• <b>El tercihi</b> — sağ veya sol el için arayüz düzeni.',
 
   'help.pause.title':     'Ses ve duraklatma',
   'help.pause.text':      'Maç sırasında müzik ve ses seviyesi <b>DURAKLAT</b> penceresinden ayarlanır — sahnenin sol üst köşesindeki duraklatma düğmesi (medya oynatıcılardaki gibi iki dikey çubuk) veya <b>Esc</b> tuşu ile açılır. Burada ayrıca «Oyuna devam et» ve «Ana menüye çık» vardır.<br><br>Ana menüde sesler ve müzik tamamen <b>AYARLAR</b>\'dan kapatılabilir.',

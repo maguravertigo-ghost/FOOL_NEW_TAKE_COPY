@@ -199,6 +199,8 @@ export const EN = {
 
   // ---- Help ----
   'help.title':           'HELP',
+  'help.expert.text': 'Expert is the toughest opponent level. The gold star and number beside each mode button show your wins against Expert in that mode; transfer and throw-in wins are counted separately. The counter appears after your first Expert win. Wins on Novice and Normal do not count.',
+  'help.expert.title': 'Expert wins',
   'help.scrollUp':        'Scroll up',
   'help.scrollDown':      'Scroll down',
   'help.close':           'TO MENU',
@@ -232,7 +234,7 @@ export const EN = {
   'help.points.text':     'The game\'s internal currency. Earned by:<br><br>• <b>100</b> — for a victory<br>• <b>+50/+100/+250/+500</b> — for epaulettes<br>• <b>250 + 50×N</b> — for a quest (N — progress)<br><br>Spent in the <b>Joker\'s Shop</b> on game decorations.',
 
   'help.quest.title':     'Quest',
-  'help.quest.text':      'Each quest entry is a separate <b>card rank</b> (6, 7, 8, … A). All quest entries are available immediately and can be completed in any order.<br><br>To advance a quest, you must finish a match with <b>epaulettes</b>: on your final turn, press the <b>EPAULETTES!</b> button while discarding one or more cards of that rank.<br><br>• <b>1 card</b> of one rank → progress 1<br>• <b>2 cards</b> → progress 2<br>• <b>3 cards</b> → progress 3<br>• <b>4 cards</b> → progress 4 (max)<br><br>Each progress level grants <b>extra style points</b> — the more cards of the same rank discarded at once, the higher the reward.<br><br>After all classic quests (6–A) are completed, the <b>Trial</b> unlocks — it adds quests for ranks <b>2, 3, 4, 5</b>. These can only be completed with the <b>52-card</b> deck, enabled in <b>Settings</b>. The rest of the Trial quests can be completed with the 36-card deck too.<br><br>The badge on the <b>QUEST</b> button in the menu means there are unclaimed rewards.',
+  'help.quest.text': 'Quests progress in stages. Each stage activates ranks from its selected deck (36 or 52 cards) and sets a minimum number of same-rank cards that must be discarded as epaulettes. During the active stage, eligible ranks can be completed in any order. Progress from 1 to 4 is based on the number of same-rank cards discarded; stages requiring two or more cards enforce that minimum.<br><br>To count, win the match and press <b>EPAULETTES!</b> at the finish. Claim completed progress in the <b>QUEST</b> section. Once all rewards for the active stage are claimed, the next stage opens and quest progress restarts.<br><br>The stages begin with 36-card, then 52-card decks; later stages raise the epaulette requirement. Completing the first 36-card Classic stage unlocks the <b>Trial</b> with ranks 2–5, which require a 52-card deck. The chip on the QUEST button signals rewards ready to claim.',
 
   'help.shop.title':      'Shop & Style',
   'help.shop.text':       'The <b>Shop</b> sells card backs, <b>card designs</b> (front-side styles), suits, tables and decorations. Categories are highlighted in green if they contain something you can afford.<br><br>Purchased items appear in the <b>STYLE</b> section — where you can apply them to the current game room look (match).',
@@ -241,7 +243,7 @@ export const EN = {
   'help.badges.text':     '<b>NEW</b> on a tile in STYLE — the item is purchased but not yet opened. Click on it — the badge disappears. If the NEW badge is shown on the STYLE button in the menu, there are unseen items.<br><br>The <b>chip</b> on the QUEST button — unclaimed rewards.',
 
   'help.settings.title':  'Settings',
-  'help.settings.text':   '• <b>Sound & music</b> — on/off.<br>• <b>Deck size</b> — 36 or 52 cards.<br>• <b>Hand layout</b> — fan or straight line.<br>• <b>Move hints</b> — red marks on illegal cards.<br>• <b>Deck counter</b> — number of cards left in the deck.<br>• <b>AI level</b> — novice / normal / expert.',
+  'help.settings.text': '• <b>Sound and music</b> — toggle on/off.<br>• <b>Deck size</b> — 36 or 52 cards.<br>• <b>Hand layout</b> — fan or straight line.<br>• <b>Move hints</b> — red marks on illegal cards.<br>• <b>Deck counter</b> — remaining cards.<br>• <b>AI level</b> — novice / normal / expert.<br>• <b>Handedness</b> — right- or left-handed interface layout.',
 
   'help.pause.title':     'Volume and pause',
   'help.pause.text':      'During a match, music and sound volume is controlled in the <b>PAUSE</b> window — opened with the pause button (two vertical bars, like in media players) in the top-left corner of the scene or the <b>Esc</b> key. It also has «Resume game» and «Exit to main menu».<br><br>In the main menu, sounds and music can be turned off entirely in <b>SETTINGS</b>.',

@@ -43,7 +43,7 @@ const LANG_FLAGS_SVG = {
   tr: 'assets/flags/tr.svg',
 };
 const LANG_FLAGS_EMOJI = { ru: '🇷🇺', en: '🇬🇧', tr: '🇹🇷' };
-const APP_TEST_VERSION = 'v0.3.0-test.27';
+const APP_TEST_VERSION = 'v0.3.0-test.28';
 
 // Возвращает HTML-строку с <img> (с onerror → эмодзи через замену на текст)
 const langFlagHTML = (code) => {
@@ -621,7 +621,12 @@ _updateQuestBadge() {
     // снимаем все старые метки
     for (const btn of buttons) {
       btn.querySelectorAll(':scope > .fool-token').forEach(el => el.remove());
+      const modeWins = Progress.stats.expertWins?.[btn.dataset.mode] || 0;
       let wins = btn.querySelector(':scope > .expert-win-mark');
+      if (modeWins <= 0) {
+        wins?.remove();
+        continue;
+      }
       if (!wins) {
         wins = document.createElement('div');
         wins.className = 'expert-win-mark';
@@ -629,9 +634,7 @@ _updateQuestBadge() {
         wins.innerHTML = `<span class="expert-win-mark__count"></span><img src="${ASSETS.starIcon}" alt="" draggable="false">`;
         btn.appendChild(wins);
       }
-      const modeWins = Progress.stats.expertWins?.[btn.dataset.mode] || 0;
-      // Dev preview uses a three-digit sample to verify alignment/overflow.
-      wins.querySelector('.expert-win-mark__count').textContent = String(DEV_MODE ? 999 : modeWins);
+      wins.querySelector('.expert-win-mark__count').textContent = String(modeWins);
       wins.title = `${modeWins} ${t('menu.expertWins')}`;
       const markSize = this.hud.s(uiScale.isMobile ? 80.64 : 72);
       wins.style.setProperty('--expert-star-size', `${markSize}px`);
@@ -1163,6 +1166,14 @@ _updateQuestBadge() {
                   <img src="${ASSETS.pokerChip}" alt="">
                 </div>
                 <div class="help-section__text">${t('help.badges.text')}</div>
+              </div>
+            </div>
+
+            <div class="help-section">
+              <div class="help-section__title">${t('help.expert.title')}</div>
+              <div class="help-section__row">
+                <div class="help-section__img"><img src="${ASSETS.starIcon}" alt=""></div>
+                <div class="help-section__text">${t('help.expert.text')}</div>
               </div>
             </div>
 
