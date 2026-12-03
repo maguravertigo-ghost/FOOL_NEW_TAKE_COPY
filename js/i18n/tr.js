@@ -6,6 +6,7 @@ export const TR = {
   'menu.losses':          'KAYIP:',
   'menu.draws':           'BERABERE:',
   'menu.winStreak':       'EN UZUN SERİ:',
+  'menu.expertWins':      'uzmana karşı galibiyet',
   'menu.stylePoints':     'STİL PUANI:',
   'menu.help':            'NASIL OYNANIR',
   'menu.settings':        'AYARLAR',

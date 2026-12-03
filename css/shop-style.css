@@ -377,6 +377,38 @@
   overflow: visible;
 }
 
+.expert-win-mark {
+  position: absolute;
+  left: 0;
+  top: 38.2%;
+  width: calc(var(--expert-star-size) * 3.5);
+  height: var(--expert-star-size);
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 21;
+  color: #ffd54f;
+  filter: drop-shadow(0 1px 1px #000) drop-shadow(0 0 3px rgba(0, 0, 0, 0.95));
+}
+.expert-win-mark img {
+  position: absolute;
+  width: var(--expert-star-size);
+  height: var(--expert-star-size);
+  left: calc(var(--expert-star-size) / -2);
+  top: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 0 2px #000);
+}
+.expert-win-mark__count {
+  position: absolute;
+  right: calc(var(--expert-star-size) / 2 + 4px);
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 1em;
+  text-align: right;
+  font: 900 calc(var(--expert-star-size) * 0.72)/1 system-ui, sans-serif;
+  text-shadow: -1px -1px 1px #000, 1px 1px 2px #000, 0 0 4px #000;
+}
+
 /* Джокеры в модалках — якорь для жетона */
 .mm-about-joker,
 .shop-joker-wrap,

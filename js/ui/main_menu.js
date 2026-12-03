@@ -43,7 +43,7 @@ const LANG_FLAGS_SVG = {
   tr: 'assets/flags/tr.svg',
 };
 const LANG_FLAGS_EMOJI = { ru: '🇷🇺', en: '🇬🇧', tr: '🇹🇷' };
-const APP_TEST_VERSION = 'v0.3.0-test.20';
+const APP_TEST_VERSION = 'v0.3.0-test.21';
 
 // Возвращает HTML-строку с <img> (с onerror → эмодзи через замену на текст)
 const langFlagHTML = (code) => {
@@ -621,6 +621,19 @@ _updateQuestBadge() {
     // снимаем все старые метки
     for (const btn of buttons) {
       btn.querySelectorAll(':scope > .fool-token').forEach(el => el.remove());
+      let wins = btn.querySelector(':scope > .expert-win-mark');
+      if (!wins) {
+        wins = document.createElement('div');
+        wins.className = 'expert-win-mark';
+        wins.setAttribute('aria-label', 'Победы над экспертом');
+        wins.innerHTML = `<span class="expert-win-mark__count"></span><img src="${ASSETS.starIcon}" alt="" draggable="false">`;
+        btn.appendChild(wins);
+      }
+      const modeWins = Progress.stats.expertWins?.[btn.dataset.mode] || 0;
+      wins.querySelector('.expert-win-mark__count').textContent = String(modeWins);
+      wins.title = `${modeWins} ${t('menu.expertWins')}`;
+      const markSize = this.hud.s(uiScale.isMobile ? 24 : 30);
+      wins.style.setProperty('--expert-star-size', `${markSize}px`);
     }
 
     if (token && token.owner === 'player') {

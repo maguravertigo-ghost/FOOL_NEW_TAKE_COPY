@@ -6,6 +6,7 @@ export const RU = {
   'menu.losses':          'ПОРАЖЕНИЙ:',
   'menu.draws':           'НИЧЬИХ:',
   'menu.winStreak':       'ЛУЧШАЯ СЕРИЯ:',
+  'menu.expertWins':      'побед над экспертом',
   'menu.stylePoints':     'ОЧКИ СТИЛЯ:',
   'menu.help':            'КАК ИГРАТЬ',
   'menu.settings':        'НАСТРОЙКИ',

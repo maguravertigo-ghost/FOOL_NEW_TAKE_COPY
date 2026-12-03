@@ -1255,7 +1255,7 @@ else if (winner === 'cpu')     this._jokerFrame('nice');  // джокер поб
 else                           this._jokerFrame('five');  // ничья
 
     if (points > 0) addStylePoints(points);
-    recordOutcome(winner, GameSettings.aiLevel);
+    recordOutcome(winner, GameSettings.aiLevel, this.mode);
     OpponentModel.finishGame();
 	
     // ---- Достижения ----

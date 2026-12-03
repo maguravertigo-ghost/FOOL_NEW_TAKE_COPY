@@ -20,7 +20,7 @@ function defaultState() {
   return {
     stylePoints: 0,
     quests,
-    stats: { games: 0, wins: 0, losses: 0, draws: 0, currentWinStreak: 0, bestWinStreak: 0 },
+    stats: { games: 0, wins: 0, losses: 0, draws: 0, currentWinStreak: 0, bestWinStreak: 0, expertWins: { podkidnoy: 0, perevodnoy: 0 } },
 	foolToken: null,
 	firstWinShown: false,
 	shopIntroSeen: false,
@@ -59,7 +59,11 @@ function load() {
     return {
       stylePoints: p.stylePoints ?? 0,
       quests:      Object.assign(def.quests, p.quests || {}),
-      stats:       Object.assign(def.stats,  p.stats  || {}),
+      stats:       {
+        ...def.stats,
+        ...(p.stats || {}),
+        expertWins: { ...def.stats.expertWins, ...(p.stats?.expertWins || {}) },
+      },
       purchases:   Object.assign(def.purchases, p.purchases || {}),
 	  foolToken:   p.foolToken ?? null,
 	  firstWinShown: p.firstWinShown ?? false,
@@ -102,11 +106,16 @@ export function addStylePoints(n) {
   saveProgress();
 }
 
-export function recordOutcome(winner, aiLevel) {
+export function recordOutcome(winner, aiLevel, mode) {
   const s = Progress.stats;
   s.games++;
-  if (winner === 'player') s.wins++;
-  else if (winner === 'cpu') s.losses++;
+  if (winner === 'player') {
+    s.wins++;
+    if (Number(aiLevel) >= 3 && (mode === 'podkidnoy' || mode === 'perevodnoy')) {
+      if (!s.expertWins) s.expertWins = { podkidnoy: 0, perevodnoy: 0 };
+      s.expertWins[mode] = (s.expertWins[mode] || 0) + 1;
+    }
+  } else if (winner === 'cpu') s.losses++;
   else s.draws++;
 
   // Overall consecutive wins (independent of difficulty changes).

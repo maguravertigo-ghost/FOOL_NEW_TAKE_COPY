@@ -135,7 +135,7 @@ await step('DEV buttons have a compact mobile collapse strip', async () => {
 
 await step('main menu exposes the current test version beside the author name', async () => {
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
-  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.20';") ||
+  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.21';") ||
       !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
     throw new Error('main-menu version is missing or was not bumped');
   }
@@ -239,15 +239,21 @@ await step('win streak statistics persist and draws break consecutive streaks', 
   const originalStats = JSON.parse(JSON.stringify(progress.Progress.stats));
   const originalStreak = JSON.parse(JSON.stringify(progress.Progress.streak));
   try {
-    progress.Progress.stats = { games: 0, wins: 0, losses: 0, draws: 0, currentWinStreak: 0, bestWinStreak: 0 };
+    progress.Progress.stats = { games: 0, wins: 0, losses: 0, draws: 0, currentWinStreak: 0, bestWinStreak: 0, expertWins: { podkidnoy: 0, perevodnoy: 0 } };
     progress.Progress.streak = { level: 1, wins: 0, losses: 0 };
     progress.recordOutcome('player', 1);
     progress.recordOutcome('player', 1);
-    if (progress.Progress.stats.bestWinStreak !== 2) throw new Error('two consecutive wins not counted');
+    progress.recordOutcome('player', 3, 'podkidnoy');
+    progress.recordOutcome('player', 3, 'perevodnoy');
+    progress.recordOutcome('player', 2, 'perevodnoy');
+    if (progress.Progress.stats.expertWins.podkidnoy !== 1 || progress.Progress.stats.expertWins.perevodnoy !== 1) {
+      throw new Error('expert wins were not counted per mode and only at expert difficulty');
+    }
+    if (progress.Progress.stats.bestWinStreak !== 5) throw new Error('two consecutive wins not counted');
     progress.recordOutcome('player', 2);
-    if (progress.Progress.stats.bestWinStreak !== 3) throw new Error('win streak incorrectly reset when difficulty changed');
+    if (progress.Progress.stats.bestWinStreak !== 6) throw new Error('win streak incorrectly reset when difficulty changed');
     progress.recordOutcome('cpu', 2);
-    if (progress.Progress.stats.currentWinStreak !== 0 || progress.Progress.stats.bestWinStreak !== 3) throw new Error('loss did not break current win streak or preserve best');
+    if (progress.Progress.stats.currentWinStreak !== 0 || progress.Progress.stats.bestWinStreak !== 6) throw new Error('loss did not break current win streak or preserve best');
     progress.recordOutcome('player', 1);
     progress.recordOutcome('draw', 1);
     if (progress.Progress.stats.currentWinStreak !== 0 || progress.Progress.streak.wins !== 0 || progress.Progress.streak.losses !== 0) {
