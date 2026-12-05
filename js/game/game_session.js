@@ -729,6 +729,7 @@ _showTrumpSuitIcon() {
     r.phase = 'A_START';
     r.table = [];
     r.anyBeaten = false;
+    r.dumpLimit = null;
 	this._playerLastPlays = [];   // цепочка ходов считается только внутри раунда
 	this._clearKbdFocus?.();
 
@@ -792,6 +793,7 @@ _showTrumpSuitIcon() {
     }
 
     r.table = [];
+    r.dumpLimit = null;
     this._actionButtonNotice = null;
     this._aiMessageOverride = null;
     r.phase = 'END';
@@ -1979,6 +1981,9 @@ card.setZIndex(1500);
 
 	  r.phase = 'A_DUMP';
 	  r.move  = r.attack;
+      // Freeze the defender's remaining potential cover count at the moment
+      // they take. Added dump cards must not increase this allowance.
+      r.dumpLimit = Math.min(6, r.table.length + this._defenderHandSize());
 
 	  // Если у атакующего не осталось карт — подкидывать нечего,
 	  // ждать нажатия ПАС не нужно. Сразу завершаем раунд.
@@ -2486,8 +2491,11 @@ _getCardLegalSlots(card) {
       return out;
     }
 
-    // A_DUMP
-    if (r.table.length < Math.min(6, defSize)) {
+    // After the defender takes, extend the existing attack by at most one
+    // potential cover per card still in their hand, with the six-card table cap.
+    // r.table.length already counts the attacks that were previously covered.
+    const dumpCapacity = r.dumpLimit ?? Math.min(6, r.table.length + defSize);
+    if (r.table.length < dumpCapacity) {
       out.push({ kind: 'atk', index: r.table.length });
     }
     return out;

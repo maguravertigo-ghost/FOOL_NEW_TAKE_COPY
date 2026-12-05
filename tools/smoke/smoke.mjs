@@ -135,7 +135,7 @@ await step('DEV buttons have a compact mobile collapse strip', async () => {
 
 await step('main menu exposes the current test version beside the author name', async () => {
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
-  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.28';") ||
+  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.29';") ||
       !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
     throw new Error('main-menu version is missing or was not bumped');
   }
@@ -711,7 +711,28 @@ await step('expert AI counts public discards and does not peek at hidden cards',
   resourceSession.app.accordionCpu.cards = [makeCard('A', 'clubs'), makeCard('A', 'diamonds'), makeCard('7', 'clubs')];
   if (resourceExpert.decide().card.data.rank !== '7') throw new Error('expert dumped an ace instead of a low matching card');
   resourceSession.app.accordionCpu.cards = [makeCard('A', 'clubs'), makeCard('A', 'diamonds')];
-  if (resourceExpert.decide().type !== 'done') throw new Error('expert dumped a second ace when it could preserve its hand');
+  resourceSession.round.dumpLimit = 4;
+  resourceSession.round.table.push({ atk: makeCard('A', 'clubs'), def: null }, { atk: makeCard('7', 'clubs'), def: null });
+  if (resourceExpert.decide().type !== 'done') throw new Error('expert threw beyond defender hand capacity after taking');
+});
+
+await step('taking freezes dump capacity from table size plus defender cards still in hand', async () => {
+  const { GameSession } = await import('file://' + path.join(ROOT, 'js/game/game_session.js'));
+  const session = Object.create(GameSession.prototype);
+  session.round = { attack: 'player', phase: 'D_ACT', move: 'cpu', table: [
+    { atk: {}, def: {} }, { atk: {}, def: {} }, { atk: {}, def: {} },
+  ] };
+  session.app = { accordionPlayer: { cards: [{}] }, accordionCpu: { cards: [{}, {}, {}] } };
+  session._recordDevMove = () => {};
+  session._jokerFrame = () => {};
+  session._updateButton = () => {};
+  session._updateAIMessage = () => {};
+  session._updateHandOverlays = () => {};
+  session._scheduleCpu = () => {};
+  session._defenderTake('cpu');
+  if (session.round.phase !== 'A_DUMP' || session.round.dumpLimit !== 6) {
+    throw new Error(`expected frozen dump limit 6 (3 existing attacks + 3 cards), got ${session.round.dumpLimit}`);
+  }
 });
 
 await step('expert pogons require the opponent to be unable to cover the entire stack; throw-ins use remaining defense capacity', async () => {
@@ -733,10 +754,38 @@ await step('expert pogons require the opponent to be unable to cover the entire 
   session._defenderHandSize = () => 2;
   const slots = session._getCardLegalSlots(card('7', 'hearts'));
   if (!slots.some(slot => slot.kind === 'atk')) throw new Error('failed to allow the two remaining potential covers as throw-ins');
-  session.round.table.push({ atk: card('6', 'clubs'), def: null });
-  if (!session._getCardLegalSlots(card('7', 'hearts')).some(slot => slot.kind === 'atk')) throw new Error('capacity should still allow one more attack up to five total');
-  session.round.table.push({ atk: card('6', 'hearts'), def: null });
-  if (session._getCardLegalSlots(card('7', 'hearts')).some(slot => slot.kind === 'atk')) throw new Error('throw-in capacity should stop at five with two cards remaining');
+  session.round.phase = 'A_DUMP';
+  session.round.table = [
+    { atk: card('7', 'diamonds'), def: card('8', 'diamonds') },
+    { atk: card('6', 'clubs'), def: card('K', 'clubs') },
+    { atk: card('6', 'hearts'), def: card('A', 'hearts') },
+  ];
+  session._defenderHandSize = () => 3;
+  session.round.dumpLimit = 6;
+  for (const extra of [card('7', 'hearts'), card('6', 'spades'), card('K', 'diamonds')]) {
+    const legal = session._getCardLegalSlots(extra);
+    if (!legal.some(slot => slot.kind === 'atk')) throw new Error('dumping should allow as many as three remaining-hand covers');
+    session.round.table.push({ atk: extra, def: null });
+  }
+  if (session._getCardLegalSlots(card('7', 'clubs')).some(slot => slot.kind === 'atk')) {
+    throw new Error('dumping exceeded defender remaining hand capacity');
+  }
+  session.round.table = [
+    { atk: card('7', 'diamonds'), def: card('8', 'diamonds') },
+    { atk: card('6', 'clubs'), def: card('K', 'clubs') },
+    { atk: card('6', 'hearts'), def: card('A', 'hearts') },
+  ];
+  session._defenderHandSize = () => 1;
+  session.round.dumpLimit = 4;
+  if (!session._getCardLegalSlots(card('7', 'spades')).some(slot => slot.kind === 'atk')) throw new Error('one remaining defender card should allow one dump');
+  session.round.table.push({ atk: card('7', 'spades'), def: null });
+  if (session._getCardLegalSlots(card('7', 'clubs')).some(slot => slot.kind === 'atk')) throw new Error('dump capacity must stop after one extra attack');
+  session.round.table = Array.from({ length: 5 }, (_, i) => ({ atk: card('7', ['diamonds', 'clubs', 'hearts', 'spades', 'diamonds'][i]), def: card('8', ['diamonds', 'clubs', 'hearts', 'spades', 'diamonds'][i]) }));
+  session._defenderHandSize = () => 4;
+  session.round.dumpLimit = 6;
+  if (!session._getCardLegalSlots(card('7', 'clubs')).some(slot => slot.kind === 'atk')) throw new Error('empty sixth table slot should remain available');
+  session.round.table.push({ atk: card('7', 'clubs'), def: null });
+  if (session._getCardLegalSlots(card('7', 'hearts')).some(slot => slot.kind === 'atk')) throw new Error('six-card table cap was not enforced');
 });
 
 await step('left-handed setting mirrors only side stations; table and hands remain in place', async () => {

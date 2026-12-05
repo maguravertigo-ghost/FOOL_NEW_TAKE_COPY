@@ -509,7 +509,9 @@ export class AI {
     const cands = this.hand.filter(c => canAddToTable(c, tR));
     if (!cands.length) return { type: 'done' };
 
-    const limit = Math.min(6, this.defSize);
+    // The defender has taken the current table; allow one potential extra
+    // attack per card still in their hand, capped by the six-card table limit.
+    const limit = r.dumpLimit ?? Math.min(6, r.table.length + this.defSize);
     if (r.table.length >= limit) return { type: 'done' };
 
     if (this.level === 1) {
