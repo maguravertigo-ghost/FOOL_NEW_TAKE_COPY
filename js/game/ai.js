@@ -33,23 +33,27 @@ export class AI {
 
   _getSeenCards() {
     const seen = new Set();
+    // Every level knows its own hand.
     for (const c of this.hand) seen.add(c.data.rank + c.data.suit);
 
-    // Every face-up card currently on the table has been publicly revealed.
-    for (const pair of this.table || []) {
-      if (pair.atk) seen.add(pair.atk.data.rank + pair.atk.data.suit);
-      if (pair.def) seen.add(pair.def.data.rank + pair.def.data.suit);
+    // The trump card is public information at every difficulty.
+    if (this.s.trumpCard) seen.add(this.s.trumpCard.data.rank + this.s.trumpCard.data.suit);
+
+    // Normal and Expert count the current public table. Novice intentionally
+    // does not use it to estimate the opponent's hidden hand.
+    if (this.level >= 2) {
+      for (const pair of this.table || []) {
+        if (pair.atk) seen.add(pair.atk.data.rank + pair.atk.data.suit);
+        if (pair.def) seen.add(pair.def.data.rank + pair.def.data.suit);
+      }
     }
 
-    // Cards in the discard pile were visible before they were turned face-down.
-    for (const c of this.s.discardPile || []) seen.add(c.data.rank + c.data.suit);
-
-    // Cards acquired by taking the table remain known while held by the
-    // opponent, even though they are no longer visible on the table.
-    for (const key of this.s.publiclyKnownPlayerCards || []) seen.add(key);
-
-    // The trump card is public from the start, even while it remains under the stock.
-    if (this.s.trumpCard) seen.add(this.s.trumpCard.data.rank + this.s.trumpCard.data.suit);
+    // Only Expert tracks previously discarded or publicly taken cards across
+    // turns. Easier levels deliberately use a less-informed estimate.
+    if (this.level >= 3) {
+      for (const c of this.s.discardPile || []) seen.add(c.data.rank + c.data.suit);
+      for (const key of this.s.publiclyKnownPlayerCards || []) seen.add(key);
+    }
     return seen;
   }
 
@@ -67,7 +71,7 @@ export class AI {
 
   /** Probability the hidden opponent hand contains at least one legal beater. */
   _probabilityOpponentHas(predicate) {
-    const knownKeys = [...(this.s.publiclyKnownPlayerCards || [])];
+    const knownKeys = this.level >= 3 ? [...(this.s.publiclyKnownPlayerCards || [])] : [];
     const knownMatch = knownKeys.some(key => {
       const suit = SUITS.find(item => key.endsWith(item));
       if (!suit) return false;
