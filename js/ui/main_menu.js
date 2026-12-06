@@ -1,5 +1,6 @@
 import { ysdk } from '../sdk/yandex_sdk.js';
 import { DEV_MODE } from '../game/constants.js';
+import { APP_TEST_VERSION } from '../game/version.js';
 import { audio } from '../audio/audio_engine.js';
 import { withLoading } from './loading_overlay.js';
 import { ASSETS, svgInstance } from '../assets.js';
@@ -43,8 +44,6 @@ const LANG_FLAGS_SVG = {
   tr: 'assets/flags/tr.svg',
 };
 const LANG_FLAGS_EMOJI = { ru: '🇷🇺', en: '🇬🇧', tr: '🇹🇷' };
-const APP_TEST_VERSION = 'v0.3.0-test.29';
-
 // Возвращает HTML-строку с <img> (с onerror → эмодзи через замену на текст)
 const langFlagHTML = (code) => {
   const svg = LANG_FLAGS_SVG[code];
@@ -95,7 +94,6 @@ export class MainMenu {
     <button class="mm-btn mm-btn--mode" data-mode="perevodnoy"></button>
   </div>
   <div class="mm-author">${t('menu.author')}</div>
-  <div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>
 </div>
 
 	<!-- ЛЕВЫЙ НИЗ: снизу вверх — НАСТРОЙКИ, ОБ ИГРЕ -->
@@ -275,7 +273,6 @@ _cacheRefs() {
     btn0:     this.el.querySelector('[data-mode="podkidnoy"]'),
     btn1:     this.el.querySelector('[data-mode="perevodnoy"]'),
     author:   this.el.querySelector('.mm-author'),
-    version:  this.el.querySelector('.mm-version'),
     stats:    this.el.querySelector('.mm-top-left .mm-stat-block'),
     stylePts: this.el.querySelector('.mm-top-right .mm-style-points'),
     helpBtn:  this.el.querySelector('.mm-top-right [data-open="help"]'),
@@ -335,19 +332,6 @@ _layoutAll() {
     lineHeight: au.height + 'px',
     fontSize: H.s(14) + 'px',
   });
-  Object.assign(this.refs.version.style, {
-    position: 'absolute',
-    left: 'calc(50% + ' + H.s(54) + 'px)',
-    top: au.top + 'px',
-    height: au.height + 'px',
-    lineHeight: au.height + 'px',
-    fontSize: H.s(12) + 'px',
-    opacity: '0.8',
-    color: '#ddd',
-    textShadow: '0 1px 3px rgba(0,0,0,0.9)',
-    whiteSpace: 'nowrap',
-  });
-
   // --- Статистика (левый верх) ---
   const st = H.rectStats();
   Object.assign(this.refs.stats.style, {

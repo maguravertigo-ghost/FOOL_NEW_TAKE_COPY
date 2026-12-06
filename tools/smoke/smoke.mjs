@@ -133,11 +133,14 @@ await step('DEV buttons have a compact mobile collapse strip', async () => {
   }
 });
 
-await step('main menu exposes the current test version beside the author name', async () => {
+await step('test version is hidden from the main menu and visible in the DEV panel', async () => {
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
-  if (!menuSource.includes("const APP_TEST_VERSION = 'v0.3.0-test.29';") ||
-      !menuSource.includes('<div class="mm-version" aria-label="Версия игры">${APP_TEST_VERSION}</div>')) {
-    throw new Error('main-menu version is missing or was not bumped');
+  const appSource = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
+  const versionSource = fs.readFileSync(path.join(ROOT, 'js/game/version.js'), 'utf8');
+  if (!versionSource.includes("APP_TEST_VERSION = 'v0.3.0-test.29'") ||
+      menuSource.includes('mm-version') || !appSource.includes('Версия ${APP_TEST_VERSION}') ||
+      !appSource.includes("[...wrap.children].slice(1)")) {
+    throw new Error('version should only appear in DEV tools and stay visible when mobile controls are collapsed');
   }
 });
 

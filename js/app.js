@@ -23,6 +23,7 @@ import { PauseOverlay } from './ui/pause_overlay.js';
 import { ScreenFade } from './ui/screen_fade.js';
 import { MainMenu } from './ui/main_menu.js';
 import { REAL, DEV_MODE } from './game/constants.js';
+import { APP_TEST_VERSION } from './game/version.js';
 import { warmUpDeck, warmUpDeckDecoded } from './game/card_cache.js';
 import { GameSettings, saveSettings } from './game/settings.js';
 import { Progress, saveProgress, addStylePoints,
@@ -478,6 +479,12 @@ _createDevTools() {
   };
 
   let devToggle = null;
+  const versionLabel = document.createElement('div');
+  versionLabel.textContent = `Версия ${APP_TEST_VERSION}`;
+  versionLabel.setAttribute('aria-label', `Версия игры ${APP_TEST_VERSION}`);
+  versionLabel.style.cssText = 'padding:6px 9px;background:#102027;color:#fff;border-radius:6px;font:700 12px/1.2 system-ui,sans-serif;text-align:center;white-space:nowrap;';
+  wrap.appendChild(versionLabel);
+
   const profileStatus = document.createElement('div');
   profileStatus.textContent = 'Профиль: готов';
   profileStatus.style.cssText = 'padding:6px 9px;background:#102027;color:#fff;border-radius:6px;font:12px system-ui,sans-serif;text-align:center;';
@@ -635,7 +642,8 @@ _createDevTools() {
   if (isMobileDevPanel) {
     const toolbar = document.createElement('div');
     toolbar.style.cssText = 'display:flex;align-items:stretch;width:100%;';
-    const content = [...wrap.children];
+    // Keep the version label visible even while the mobile controls are collapsed.
+    const content = [...wrap.children].slice(1);
     let collapsed = true;
     const collapseBtn = mkBtn('DEV КНОПКИ  ▾', '#263238', '#90a4ae', () => {
       collapsed = !collapsed;
