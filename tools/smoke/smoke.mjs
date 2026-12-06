@@ -515,6 +515,32 @@ await step('expert AI counts public discards and does not peek at hidden cards',
   if (new AI(defenseSession, { level: 3 })._decideDefense().type !== 'defense') {
     throw new Error('expert unnecessarily took a single attack despite a cheap legal defense');
   }
+  const beginnerTestRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    if (new AI(defenseSession, { level: 1 })._decideDefense().type !== 'take' ||
+        new AI(defenseSession, { level: 2 })._decideDefense().type !== 'defense') {
+      throw new Error('beginner/normal defense mistake rates are not meaningfully separated');
+    }
+  } finally {
+    Math.random = beginnerTestRandom;
+  }
+
+  // Lower difficulties know the public trump; only Normal sees the live table,
+  // while only Expert tracks prior discards and revealed cards in hand.
+  const visibilitySession = { ...ledgerSession,
+    trumpCard: makeCard('A', 'hearts'),
+    round: { ...ledgerSession.round, table: [{ atk: makeCard('8', 'spades'), def: null }] },
+    discardPile: [makeCard('Q', 'diamonds')],
+  };
+  const noviceSeen = new AI(visibilitySession, { level: 1 })._getSeenCards();
+  const normalSeen = new AI(visibilitySession, { level: 2 })._getSeenCards();
+  const expertSeen = new AI(visibilitySession, { level: 3 })._getSeenCards();
+  if (!noviceSeen.has('Ahearts') || noviceSeen.has('8spades') ||
+      !normalSeen.has('Ahearts') || !normalSeen.has('8spades') || normalSeen.has('Qdiamonds') ||
+      !expertSeen.has('Qdiamonds')) {
+    throw new Error('AI difficulty levels do not respect their intended card-visibility limits');
+  }
 
   // In an empty-stock endgame, using the last CPU card to finish a legal
   // defense wins immediately; resource preservation must not override mate.
@@ -622,15 +648,16 @@ await step('expert AI counts public discards and does not peek at hidden cards',
   const originalRandom = Math.random;
   try {
     Math.random = () => 0.5;
+    defenseSession._totalRemaining = () => 12;
     defenseSession.round.table = [{ atk: makeCard('6', 'clubs'), def: null }];
     defenseSession.app.accordionCpu.cards = [makeCard('7', 'clubs')];
-    if (new AI(defenseSession, { level: 1 })._decideDefense().type !== 'defense') {
-      throw new Error('beginner took a simple attack it could cheaply beat');
+    if (new AI(defenseSession, { level: 1 })._decideDefense().type !== 'take') {
+      throw new Error('beginner failed to take a simple beatable attack at its configured mistake rate');
     }
     defenseSession._totalRemaining = () => 0;
     Math.random = () => 0.01;
     if (new AI(defenseSession, { level: 1 })._decideDefense().type !== 'defense') {
-      throw new Error('beginner randomly took a beatable endgame attack');
+      throw new Error('beginner made a probabilistic mistake despite no stock remaining');
     }
   } finally {
     Math.random = originalRandom;

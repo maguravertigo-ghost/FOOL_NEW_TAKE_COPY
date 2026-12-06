@@ -3,6 +3,13 @@ import { canBeat, canTranslate, canAddToTable, tableRanks } from './rules.js';
 import { OpponentModel } from './opponent_model.js';
 import { estimateRefillResources } from './ai_planner.js';
 
+// Deliberate, bounded imperfection keeps the entry difficulties forgiving.
+// Expert retains its current strategy and is not affected by these rates.
+const EASY_PLAY_RATES = Object.freeze({
+  novice: { missDefense: 0.68, wasteLead: 0.28, throwIn: 0.4 },
+  normal: { missDefense: 0.24, wasteLead: 0.12 },
+});
+
 export class AI {
   constructor(session, { level = 2 } = {}) {
     this.s = session;
@@ -346,7 +353,15 @@ export class AI {
 
     if (this.level === 1) {
       const sorted = pool.slice().sort((a, b) => this.rank(a) - this.rank(b));
-      return { type: 'attack', card: sorted[0] };
+      // Novice usually leads low, but sometimes spends a less suitable card.
+      const card = Math.random() < EASY_PLAY_RATES.novice.wasteLead
+        ? pool[Math.floor(Math.random() * pool.length)] : sorted[0];
+      return { type: 'attack', card };
+    }
+
+    if (this.level === 2 && Math.random() < EASY_PLAY_RATES.normal.wasteLead) {
+      // Normal still uses simple grouping, with occasional non-optimal leads.
+      return { type: 'attack', card: pool[Math.floor(Math.random() * pool.length)] };
     }
 
     if (this.level >= 3) {
@@ -451,7 +466,7 @@ export class AI {
 
     if (this.level === 1) {
       if (!nonT.length) return { type: 'pass' };
-      if (Math.random() > 0.4) return { type: 'pass' };
+      if (Math.random() > EASY_PLAY_RATES.novice.throwIn) return { type: 'pass' };
       return { type: 'attack', card: nonT[0], dump: false };
     }
 
@@ -566,7 +581,7 @@ export class AI {
       // Beginners often miss a legal defense even when it is affordable.
       // Keep this deliberately frequent so Level 1 is visibly more forgiving
       // than Normal and does not play like a lightly weakened Expert.
-      if (this.deckLeft > 0 && Math.random() < 0.6) return { type: 'take' };
+      if (this.deckLeft > 0 && Math.random() < EASY_PLAY_RATES.novice.missDefense) return { type: 'take' };
       const pairIdx = r.table.findIndex(p => p.atk === atk);
       return { type: 'defense', card: cands[0], pairIdx };
     }
@@ -659,9 +674,9 @@ export class AI {
       if (trumpCost >= 2) return { type: 'take' };
     }
     else if (this.level === 2) {
-      // Normal makes an occasional conservative mistake, but is substantially
-      // more willing to defend than the Beginner and avoids Expert-level play.
-      if (this.deckLeft > 0 && Math.random() < 0.14) return { type: 'take' };
+      // Normal occasionally misses a legal defense, but does so far less often
+      // than Novice and never uses Expert's hidden-card/endgame deductions.
+      if (this.deckLeft > 0 && Math.random() < EASY_PLAY_RATES.normal.missDefense) return { type: 'take' };
       // Level 2 (норма): защищается охотнее, но экономит козыри
       if (trumpCost >= 3) return { type: 'take' };
       if (trumpCost === 2 && trumpsInHand < 3) return { type: 'take' };
