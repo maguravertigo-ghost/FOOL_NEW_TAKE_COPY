@@ -563,10 +563,10 @@ export class AI {
       const atk = unbeaten[0].atk;
       const cands = this.hand.filter(c => canBeat(c, atk, this.trump));
       if (!cands.length) return { type: 'take' };
-      // Beginner makes occasional mistakes, but should not routinely take a
-      // simple attack it can beat. Most of its difficulty comes from weaker
-      // attack/defense choices elsewhere, not refusing every hand.
-      if (this.deckLeft > 0 && Math.random() < 0.08) return { type: 'take' };
+      // Beginners often miss a legal defense even when it is affordable.
+      // Keep this deliberately frequent so Level 1 is visibly more forgiving
+      // than Normal and does not play like a lightly weakened Expert.
+      if (this.deckLeft > 0 && Math.random() < 0.6) return { type: 'take' };
       const pairIdx = r.table.findIndex(p => p.atk === atk);
       return { type: 'defense', card: cands[0], pairIdx };
     }
@@ -659,6 +659,9 @@ export class AI {
       if (trumpCost >= 2) return { type: 'take' };
     }
     else if (this.level === 2) {
+      // Normal makes an occasional conservative mistake, but is substantially
+      // more willing to defend than the Beginner and avoids Expert-level play.
+      if (this.deckLeft > 0 && Math.random() < 0.14) return { type: 'take' };
       // Level 2 (норма): защищается охотнее, но экономит козыри
       if (trumpCost >= 3) return { type: 'take' };
       if (trumpCost === 2 && trumpsInHand < 3) return { type: 'take' };
