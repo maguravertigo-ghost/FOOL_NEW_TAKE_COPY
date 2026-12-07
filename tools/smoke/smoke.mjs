@@ -515,15 +515,9 @@ await step('expert AI counts public discards and does not peek at hidden cards',
   if (new AI(defenseSession, { level: 3 })._decideDefense().type !== 'defense') {
     throw new Error('expert unnecessarily took a single attack despite a cheap legal defense');
   }
-  const beginnerTestRandom = Math.random;
-  try {
-    Math.random = () => 0.5;
-    if (new AI(defenseSession, { level: 1 })._decideDefense().type !== 'take' ||
-        new AI(defenseSession, { level: 2 })._decideDefense().type !== 'defense') {
-      throw new Error('beginner/normal defense mistake rates are not meaningfully separated');
-    }
-  } finally {
-    Math.random = beginnerTestRandom;
+  if (new AI(defenseSession, { level: 1 })._decideDefense().type !== 'defense' ||
+      new AI(defenseSession, { level: 2 })._decideDefense().type !== 'defense') {
+    throw new Error('basic AI levels should reliably use an immediate legal defense');
   }
 
   // Lower difficulties know the public trump; only Normal sees the live table,
@@ -540,6 +534,23 @@ await step('expert AI counts public discards and does not peek at hidden cards',
       !normalSeen.has('Ahearts') || !normalSeen.has('8spades') || normalSeen.has('Qdiamonds') ||
       !expertSeen.has('Qdiamonds')) {
     throw new Error('AI difficulty levels do not respect their intended card-visibility limits');
+  }
+
+  const novicePairSession = {
+    deckSize: 36, trump: 'hearts', trumpCard: null, discardPile: [], translateMode: false,
+    round: { phase: 'A_START', table: [] },
+    app: { accordionCpu: { cards: [makeCard('6', 'clubs'), makeCard('8', 'clubs'), makeCard('8', 'diamonds')] },
+      accordionPlayer: { cards: Array.from({ length: 5 }, () => makeCard('9', 'spades')) } },
+    _totalRemaining: () => 18, _defenderHandSize: () => 5,
+  };
+  if (new AI(novicePairSession, { level: 1 }).decide().card.data.rank !== '8') {
+    throw new Error('novice should use the simple visible pair pattern instead of strategic scoring');
+  }
+  novicePairSession.round = { phase: 'D_ACT', anyBeaten: false, table: [{ atk: makeCard('7', 'clubs'), def: null }] };
+  novicePairSession.translateMode = true;
+  novicePairSession.app.accordionCpu.cards = [makeCard('7', 'diamonds'), makeCard('6', 'hearts')];
+  if (new AI(novicePairSession, { level: 1 }).decide().type !== 'translate') {
+    throw new Error('novice should take an immediate legal transfer instead of long-range planning');
   }
 
   // In an empty-stock endgame, using the last CPU card to finish a legal
@@ -645,23 +656,6 @@ await step('expert AI counts public discards and does not peek at hidden cards',
     throw new Error('expert did not transfer a trump ace with a non-trump ace under endgame pressure');
   }
 
-  const originalRandom = Math.random;
-  try {
-    Math.random = () => 0.5;
-    defenseSession._totalRemaining = () => 12;
-    defenseSession.round.table = [{ atk: makeCard('6', 'clubs'), def: null }];
-    defenseSession.app.accordionCpu.cards = [makeCard('7', 'clubs')];
-    if (new AI(defenseSession, { level: 1 })._decideDefense().type !== 'take') {
-      throw new Error('beginner failed to take a simple beatable attack at its configured mistake rate');
-    }
-    defenseSession._totalRemaining = () => 0;
-    Math.random = () => 0.01;
-    if (new AI(defenseSession, { level: 1 })._decideDefense().type !== 'defense') {
-      throw new Error('beginner made a probabilistic mistake despite no stock remaining');
-    }
-  } finally {
-    Math.random = originalRandom;
-  }
 
   const addSession = {
     deckSize: 36, trump: 'hearts', trumpCard: null, discardPile: [], translateMode: false,
@@ -746,7 +740,7 @@ await step('expert AI counts public discards and does not peek at hidden cards',
   if (resourceExpert.decide().type !== 'done') throw new Error('expert threw beyond defender hand capacity after taking');
 });
 
-await step('taking freezes dump capacity from table size plus defender cards still in hand', async () => {
+await step('taking freezes only unused dump slots after already played attacks', async () => {
   const { GameSession } = await import('file://' + path.join(ROOT, 'js/game/game_session.js'));
   const session = Object.create(GameSession.prototype);
   session.round = { attack: 'player', phase: 'D_ACT', move: 'cpu', table: [
@@ -761,7 +755,20 @@ await step('taking freezes dump capacity from table size plus defender cards sti
   session._scheduleCpu = () => {};
   session._defenderTake('cpu');
   if (session.round.phase !== 'A_DUMP' || session.round.dumpLimit !== 6) {
-    throw new Error(`expected frozen dump limit 6 (3 existing attacks + 3 cards), got ${session.round.dumpLimit}`);
+    throw new Error(`expected frozen capacity 6 (3 covered slots + 3 cards still held), got ${session.round.dumpLimit}`);
+  }
+
+  const testCard = (rank, suit) => ({ data: { rank, suit } });
+  session.round = { attack: 'player', phase: 'D_ACT', move: 'cpu', table: [
+    { atk: testCard('J', 'hearts'), def: null },
+  ] };
+  session.app = { accordionPlayer: { cards: [testCard('J', 'clubs')] }, accordionCpu: { cards: [testCard('6', 'spades')] } };
+  session._defenderTake('cpu');
+  if (session.round.phase !== 'A_DUMP' || session.round.dumpLimit !== 1) {
+    throw new Error(`one card on table plus one card in hand must allow no extra throw-ins; got capacity ${session.round.dumpLimit}`);
+  }
+  if (session._getCardLegalSlots(testCard('J', 'clubs')).some(slot => slot.kind === 'atk')) {
+    throw new Error('player was allowed to add a second attack after defender with one card took');
   }
 });
 

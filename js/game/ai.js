@@ -3,13 +3,6 @@ import { canBeat, canTranslate, canAddToTable, tableRanks } from './rules.js';
 import { OpponentModel } from './opponent_model.js';
 import { estimateRefillResources } from './ai_planner.js';
 
-// Deliberate, bounded imperfection keeps the entry difficulties forgiving.
-// Expert retains its current strategy and is not affected by these rates.
-const EASY_PLAY_RATES = Object.freeze({
-  novice: { missDefense: 0.68, wasteLead: 0.28, throwIn: 0.4 },
-  normal: { missDefense: 0.24, wasteLead: 0.12 },
-});
-
 export class AI {
   constructor(session, { level = 2 } = {}) {
     this.s = session;
@@ -352,16 +345,17 @@ export class AI {
     const pool = nonT.length ? nonT : hand;
 
     if (this.level === 1) {
-      const sorted = pool.slice().sort((a, b) => this.rank(a) - this.rank(b));
-      // Novice usually leads low, but sometimes spends a less suitable card.
-      const card = Math.random() < EASY_PLAY_RATES.novice.wasteLead
-        ? pool[Math.floor(Math.random() * pool.length)] : sorted[0];
+      // Novice follows a readable, hand-only rule: lead the lowest available
+      // card, or a matching pair when one is already visible in its hand.
+      const pairs = new Map();
+      for (const card of pool) pairs.set(card.data.rank, (pairs.get(card.data.rank) || 0) + 1);
+      const pairRank = [...pairs.entries()]
+        .filter(([, count]) => count >= 2)
+        .sort(([a], [b]) => RANK_VALUE[a] - RANK_VALUE[b])[0]?.[0];
+      const card = pairRank
+        ? pool.filter(item => item.data.rank === pairRank).sort((a, b) => this.rank(a) - this.rank(b))[0]
+        : pool.slice().sort((a, b) => this.rank(a) - this.rank(b))[0];
       return { type: 'attack', card };
-    }
-
-    if (this.level === 2 && Math.random() < EASY_PLAY_RATES.normal.wasteLead) {
-      // Normal still uses simple grouping, with occasional non-optimal leads.
-      return { type: 'attack', card: pool[Math.floor(Math.random() * pool.length)] };
     }
 
     if (this.level >= 3) {
@@ -466,7 +460,6 @@ export class AI {
 
     if (this.level === 1) {
       if (!nonT.length) return { type: 'pass' };
-      if (Math.random() > EASY_PLAY_RATES.novice.throwIn) return { type: 'pass' };
       return { type: 'attack', card: nonT[0], dump: false };
     }
 
@@ -530,7 +523,8 @@ export class AI {
 
     // The defender has taken the current table; allow one potential extra
     // attack per card still in their hand, capped by the six-card table limit.
-    const limit = r.dumpLimit ?? Math.min(6, r.table.length + this.defSize);
+    const alreadyCovered = r.table.filter(pair => pair.def).length;
+    const limit = r.dumpLimit ?? Math.min(6, alreadyCovered + this.defSize);
     if (r.table.length >= limit) return { type: 'done' };
 
     if (this.level === 1) {
@@ -574,14 +568,27 @@ export class AI {
     const unbeaten = r.table.filter(p => p.atk && !p.def);
     if (!unbeaten.length) return { type: 'take' };
 
+    if (this.level === 1 && this.s.translateMode && !r.anyBeaten) {
+      const atk = unbeaten[0].atk;
+      const translators = this.hand.filter(c => canTranslate(c, atk, false, {
+        unbeatenCount: unbeaten.length,
+        opponentHandSize: this.playerHandSize,
+      }));
+      if (translators.length) {
+        // A novice recognizes the immediate legal option, but does not weigh
+        // what the transfer might cost several turns later.
+        const card = translators.find(item => !this.isTrump(item)) || translators[0];
+        return { type: 'translate', card };
+      }
+    }
+
     if (this.level === 1) {
       const atk = unbeaten[0].atk;
       const cands = this.hand.filter(c => canBeat(c, atk, this.trump));
       if (!cands.length) return { type: 'take' };
-      // Beginners often miss a legal defense even when it is affordable.
-      // Keep this deliberately frequent so Level 1 is visibly more forgiving
-      // than Normal and does not play like a lightly weakened Expert.
-      if (this.deckLeft > 0 && Math.random() < EASY_PLAY_RATES.novice.missDefense) return { type: 'take' };
+      // Basic machine-like rule: cover with the lowest card that works; no
+      // probabilistic blunders and no long-range resource plan.
+      cands.sort((a, b) => this.attackValue(a) - this.attackValue(b));
       const pairIdx = r.table.findIndex(p => p.atk === atk);
       return { type: 'defense', card: cands[0], pairIdx };
     }
@@ -629,15 +636,6 @@ export class AI {
     const plan = this.planDefenseAll(unbeaten);
     if (!plan) return { type: 'take' };
 
-    // Easy and normal retain a simple endgame rule. The expert keeps evaluating
-    // take-versus-defend even with an empty stock, where public card counting
-    // can make the opponent's likely throw-in ranks much more precise.
-    if (this.deckLeft === 0 && this.level < 3) {
-      const first = plan[0];
-      const pairIdx = r.table.findIndex(p => p.atk === first.atk);
-      return { type: 'defense', card: first.def, pairIdx };
-    }
-
     // A completed defense that empties the CPU hand wins immediately when
     // the stock is empty. Never trade that forced finish for taking cards.
     // This check must precede the generic take-vs-defend cost model: the
@@ -674,9 +672,8 @@ export class AI {
       if (trumpCost >= 2) return { type: 'take' };
     }
     else if (this.level === 2) {
-      // Normal occasionally misses a legal defense, but does so far less often
-      // than Novice and never uses Expert's hidden-card/endgame deductions.
-      if (this.deckLeft > 0 && Math.random() < EASY_PLAY_RATES.normal.missDefense) return { type: 'take' };
+      // Normal compares a few immediate resources, but does not use Expert's
+      // opponent model, card-counting endgame, or full take-versus-defend plan.
       // Level 2 (норма): защищается охотнее, но экономит козыри
       if (trumpCost >= 3) return { type: 'take' };
       if (trumpCost === 2 && trumpsInHand < 3) return { type: 'take' };

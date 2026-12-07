@@ -1981,9 +1981,11 @@ card.setZIndex(1500);
 
 	  r.phase = 'A_DUMP';
 	  r.move  = r.attack;
-      // Freeze the defender's remaining potential cover count at the moment
-      // they take. Added dump cards must not increase this allowance.
-      r.dumpLimit = Math.min(6, r.table.length + this._defenderHandSize());
+      // Freeze the original attack capacity when the defender takes. Cards
+      // already covered have consumed slots; the remaining hand supplies only
+      // the unused slots. Do not add the whole table size a second time.
+      const alreadyCovered = r.table.filter(pair => pair.def).length;
+      r.dumpLimit = Math.min(6, alreadyCovered + this._defenderHandSize());
 
 	  // Если у атакующего не осталось карт — подкидывать нечего,
 	  // ждать нажатия ПАС не нужно. Сразу завершаем раунд.
@@ -2491,10 +2493,10 @@ _getCardLegalSlots(card) {
       return out;
     }
 
-    // After the defender takes, extend the existing attack by at most one
-    // potential cover per card still in their hand, with the six-card table cap.
-    // r.table.length already counts the attacks that were previously covered.
-    const dumpCapacity = r.dumpLimit ?? Math.min(6, r.table.length + defSize);
+    // The original capacity equals cards still in hand plus slots already
+    // spent on covered attacks. Unbeaten cards already occupy the other slots.
+    const alreadyCovered = r.table.filter(pair => pair.def).length;
+    const dumpCapacity = r.dumpLimit ?? Math.min(6, alreadyCovered + defSize);
     if (r.table.length < dumpCapacity) {
       out.push({ kind: 'atk', index: r.table.length });
     }
