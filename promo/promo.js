@@ -104,16 +104,22 @@ export async function playPromo(language = 'ru') {
 
     await fadeToBlack();
     const fan = document.createElement('div'); fan.className = 'promo-fan'; scene.appendChild(fan);
-    const backs = [ASSETS.shirts[0], ASSETS.shirts[1], ASSETS.shirts[2], ASSETS.shirts[3], ASSETS.shirts[4], ASSETS.shirts[8], ASSETS.shirts[12]];
+    const backs = [ASSETS.shirts[0], ASSETS.shirts[1], ASSETS.shirts[2], ASSETS.shirts[3], ASSETS.shirts[4], ASSETS.shirts[8]];
+    fan.classList.add('is-stacked');
     backs.forEach((back, i) => {
+      const spread = i - 2.5;
       const card = promoCard(back); card.classList.add('promo-fan-card');
-      card.style.setProperty('--i', i - 3);
-      card.style.setProperty('--fan-offset', `${(i - 3) * 72}px`);
-      card.style.setProperty('--fan-angle', `${(i - 3) * 9}deg`);
-      card.style.setProperty('--scatter-x', `${(i - 3) * 24}vw`);
-      card.style.setProperty('--back-delay', `${i * 55}ms`); fan.appendChild(card);
+      card.style.setProperty('--i', spread);
+      card.style.setProperty('--fan-offset', `${spread * 74}px`);
+      card.style.setProperty('--fan-angle', `${spread * 9}deg`);
+      card.style.setProperty('--scatter-x', `${spread * 24}vw`);
+      card.style.setProperty('--stack-x', `${i * 1.2}px`);
+      card.style.setProperty('--stack-y', `${i * 0.8}px`);
+      card.style.setProperty('--back-delay', `${i * 35}ms`); fan.appendChild(card);
     });
-    await reveal(); await wait(1500); fan.classList.add('is-folded'); await wait(500);
+    await reveal(); await wait(350);
+    fan.classList.remove('is-stacked');
+    await wait(1500); fan.classList.add('is-folded'); await wait(500);
     fan.classList.add('is-scattered'); await wait(450);
     await showText(copy.lines[4][0], copy.lines[4][1]);
 
@@ -159,6 +165,7 @@ export async function playPromo(language = 'ru') {
       const card = promoCard(ASSETS.shirts[0]); card.classList.add('promo-hand-card');
       card.style.setProperty('--i', i);
       card.style.setProperty('--hand-offset', `${(i - 2.5) * 58}px`);
+      card.style.setProperty('--fan-rise', `${Math.abs(i - 2.5) * 14}px`);
       card.style.setProperty('--fan-angle', `${(hand === topHand ? 180 + (2.5 - i) * 7 : (i - 2.5) * 7)}deg`);
       hand.appendChild(card);
     }
