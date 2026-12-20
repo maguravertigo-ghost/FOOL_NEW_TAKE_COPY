@@ -56,6 +56,14 @@ export async function playPromo(language = 'ru') {
     scene.appendChild(label); await reveal(); await wait(duration);
   };
   const image = (src, klass) => { const el = document.createElement('img'); el.src = asset(src); el.className = klass; el.alt = ''; el.draggable = false; scene.appendChild(el); return el; };
+  const promoCard = (back) => {
+    const card = document.createElement('div'); card.className = 'promo-card';
+    const base = document.createElement('img'); base.className = 'promo-card__body';
+    base.src = asset(ASSETS.body); base.alt = ''; card.appendChild(base);
+    const pattern = document.createElement('div'); pattern.className = 'promo-card__pattern';
+    pattern.style.backgroundImage = `url("${asset(back)}")`; card.appendChild(pattern);
+    return card;
+  };
   const startRain = (kind, srcs, max = 10) => {
     let live = 0;
     const spawn = (alreadyFalling = false) => {
@@ -98,8 +106,10 @@ export async function playPromo(language = 'ru') {
     const fan = document.createElement('div'); fan.className = 'promo-fan'; scene.appendChild(fan);
     const backs = [ASSETS.shirts[0], ASSETS.shirts[1], ASSETS.shirts[2], ASSETS.shirts[3], ASSETS.shirts[4], ASSETS.shirts[8], ASSETS.shirts[12]];
     backs.forEach((back, i) => {
-      const card = document.createElement('img'); card.src = asset(back); card.className = 'promo-fan-card'; card.alt = '';
+      const card = promoCard(back); card.classList.add('promo-fan-card');
       card.style.setProperty('--i', i - 3);
+      card.style.setProperty('--fan-offset', `${(i - 3) * 72}px`);
+      card.style.setProperty('--fan-angle', `${(i - 3) * 9}deg`);
       card.style.setProperty('--scatter-x', `${(i - 3) * 24}vw`);
       card.style.setProperty('--back-delay', `${i * 55}ms`); fan.appendChild(card);
     });
@@ -128,9 +138,8 @@ export async function playPromo(language = 'ru') {
     await showText(copy.lines[7][0], copy.lines[7][1]);
 
     await fadeToBlack();
-    const starUrls = Object.values(ASSETS.achievements);
     for (let i = 0; i < 10; i++) {
-      const star = image(starUrls[i % starUrls.length], 'promo-star');
+      const star = image(ASSETS.starIcon, 'promo-star');
       star.style.left = `${6 + Math.random() * 88}%`;
       star.style.top = `${8 + Math.random() * 82}%`;
       star.style.setProperty('--star-size', `${30 + Math.random() * 28}px`);
@@ -147,8 +156,11 @@ export async function playPromo(language = 'ru') {
     const topHand = document.createElement('div'); topHand.className = 'promo-hand promo-hand--top';
     const bottomHand = document.createElement('div'); bottomHand.className = 'promo-hand promo-hand--bottom';
     for (let i = 0; i < 6; i++) for (const hand of [topHand, bottomHand]) {
-      const card = document.createElement('img'); card.src = asset(ASSETS.shirts[0]); card.alt = ''; card.className = 'promo-hand-card';
-      card.style.setProperty('--i', i); hand.appendChild(card);
+      const card = promoCard(ASSETS.shirts[0]); card.classList.add('promo-hand-card');
+      card.style.setProperty('--i', i);
+      card.style.setProperty('--hand-offset', `${(i - 2.5) * 58}px`);
+      card.style.setProperty('--fan-angle', `${(hand === topHand ? 180 + (2.5 - i) * 7 : (i - 2.5) * 7)}deg`);
+      hand.appendChild(card);
     }
     scene.append(topHand, bottomHand);
     await reveal(); await wait(150); topHand.classList.add('is-out'); bottomHand.classList.add('is-out');
