@@ -137,7 +137,7 @@ await step('test version is hidden from the main menu and visible in the DEV pan
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
   const appSource = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
   const versionSource = fs.readFileSync(path.join(ROOT, 'js/game/version.js'), 'utf8');
-  if (!versionSource.includes("APP_TEST_VERSION = 'v0.3.0-test.30'") ||
+  if (!versionSource.includes("APP_TEST_VERSION = 'v0.3.0-test.31'") ||
       menuSource.includes('mm-version') || !appSource.includes('Версия ${APP_TEST_VERSION}') ||
       !appSource.includes("[...wrap.children].slice(1)")) {
     throw new Error('version should only appear in DEV tools and stay visible when mobile controls are collapsed');
@@ -152,6 +152,7 @@ await step('promo card scenes use six composite cards and mirrored hand fans', a
       !promoSource.includes('180 + (2.5 - i) * 7') ||
       !promoSource.includes("base.src = asset(ASSETS.body)") ||
       !promoCss.includes('.promo-fan.is-stacked .promo-fan-card') ||
+      !promoCss.includes('.promo-fan-card.promo-card,.promo-hand-card.promo-card{position:absolute}') ||
       !promoCss.includes('-webkit-text-stroke')) {
     throw new Error('promo scene regression: expected six-card stack/fan, facing hand mirror, stars and outlined titles');
   }
