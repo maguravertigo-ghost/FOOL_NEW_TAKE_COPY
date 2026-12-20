@@ -537,6 +537,20 @@ _createDevTools() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }));
 
+  const launchPromo = language => async () => {
+    // Request fullscreen synchronously within the originating click gesture.
+    try { document.documentElement.requestFullscreen?.().catch(error => console.warn('[promo] fullscreen unavailable', error)); }
+    catch (error) { console.warn('[promo] fullscreen unavailable', error); }
+    try {
+      const { playPromo } = await import('../promo/promo.js');
+      await playPromo(language);
+    } catch (error) {
+      console.error('[promo] unable to launch', error);
+    }
+  };
+  wrap.appendChild(mkBtn('PROMO_RU', '#6a1b9a', '#ba68c8', launchPromo('ru')));
+  wrap.appendChild(mkBtn('PROMO_EN', '#283593', '#7986cb', launchPromo('en')));
+
   // +2000 очков стиля
   wrap.appendChild(mkBtn('+2000', '#c62828', '#e57373', () => {
     addStylePoints(2000);
