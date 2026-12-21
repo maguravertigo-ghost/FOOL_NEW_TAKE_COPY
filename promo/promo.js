@@ -1,4 +1,9 @@
 import { ASSETS } from '../js/assets.js';
+import { Accordion } from '../js/game/accordion.js';
+import { SceneLayout } from '../js/game/scene_layout.js';
+import { REAL } from '../js/game/constants.js';
+import { GameSettings } from '../js/game/settings.js';
+import { uiScale } from '../js/ui/ui_scale.js';
 
 const COPY = {
   ru: {
@@ -159,20 +164,59 @@ export async function playPromo(language = 'ru') {
     await showText(copy.lines[9][0], copy.lines[9][1]);
 
     await fadeToBlack();
-    const topHand = document.createElement('div'); topHand.className = 'promo-hand promo-hand--top';
-    const bottomHand = document.createElement('div'); bottomHand.className = 'promo-hand promo-hand--bottom';
-    for (let i = 0; i < 6; i++) for (const hand of [topHand, bottomHand]) {
-      const card = promoCard(ASSETS.shirts[0]); card.classList.add('promo-hand-card');
-      card.style.setProperty('--i', i);
-      card.style.setProperty('--hand-offset', `${(i - 2.5) * 58}px`);
-      card.style.setProperty('--fan-rise', `${Math.abs(i - 2.5) * 14}px`);
-      card.style.setProperty('--fan-angle', `${(hand === topHand ? 180 + (2.5 - i) * 7 : (i - 2.5) * 7)}deg`);
-      hand.appendChild(card);
+    const cpuHand = document.createElement('div'); cpuHand.className = 'promo-hand promo-hand--cpu';
+    const playerHand = document.createElement('div'); playerHand.className = 'promo-hand promo-hand--player';
+    const width = root.clientWidth || window.innerWidth;
+    const height = root.clientHeight || window.innerHeight;
+    const config = SceneLayout.config;
+    const leftMargin = uiScale.isMobile ? REAL.w : REAL.w * 2;
+    const rightMargin = REAL.w * 2;
+    const anchorsFor = fanDir => {
+      const y = fanDir > 0
+        ? height - config.frameB * height - config.accPlayerLift * REAL.h
+        : config.frameT * height + config.accCpuDrop * REAL.h;
+      return {
+        xL: leftMargin / width, xR: (width - rightMargin) / width, y: y / height,
+      };
+    };
+    const sceneMetrics = { width, height, resolve: marker => ({ x: marker.x * width, y: marker.y * height }) };
+    const previousLayout = GameSettings.handLayout;
+    GameSettings.handLayout = 'fan';
+    const computeGameSlots = fanDir => {
+      const anchors = anchorsFor(fanDir);
+      const accordion = Object.create(Accordion.prototype);
+      accordion.scene = sceneMetrics;
+      accordion.anchorL = { x: anchors.xL, y: anchors.y };
+      accordion.anchorR = { x: anchors.xR, y: anchors.y };
+      accordion.fanDir = fanDir;
+      return accordion._computeSlots(6);
+    };
+    let cpuSlots, playerSlots;
+    try {
+      cpuSlots = computeGameSlots(-1);
+      playerSlots = computeGameSlots(1);
+    } finally {
+      GameSettings.handLayout = previousLayout;
     }
-    scene.append(topHand, bottomHand);
-    await reveal(); await wait(150); topHand.classList.add('is-out'); bottomHand.classList.add('is-out');
-    await wait(1500); topHand.classList.remove('is-out'); bottomHand.classList.remove('is-out');
-    await wait(650); await showText(copy.lines[10][0], copy.lines[10][1]);
+    const populateHand = (hand, slots, fanDir) => {
+      for (const slot of slots) {
+        const card = promoCard(ASSETS.shirts[0]); card.classList.add('promo-hand-card');
+        card.style.width = `${REAL.w}px`;
+        card.style.left = `${slot.x * width}px`;
+        // Show two thirds of each hand card, matching the game-edge crop.
+        card.style.top = `${slot.y * height + fanDir * REAL.h / 3}px`;
+        card.style.transform = `translate(-50%, -50%) rotate(${slot.angle}deg)`;
+        hand.appendChild(card);
+      }
+    };
+    populateHand(cpuHand, cpuSlots, -1);
+    populateHand(playerHand, playerSlots, 1);
+    scene.append(cpuHand, playerHand);
+    await reveal(); await wait(150);
+    cpuHand.classList.add('is-visible'); playerHand.classList.add('is-visible');
+    await wait(1500);
+    cpuHand.classList.remove('is-visible'); playerHand.classList.remove('is-visible');
+    await wait(800); await showText(copy.lines[10][0], copy.lines[10][1]);
     await showText(copy.lines[11][0], copy.lines[11][1]);
     await fadeToBlack();
     // Intentionally remain in the black promo canvas until page reload.

@@ -137,7 +137,7 @@ await step('test version is hidden from the main menu and visible in the DEV pan
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
   const appSource = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
   const versionSource = fs.readFileSync(path.join(ROOT, 'js/game/version.js'), 'utf8');
-  if (!versionSource.includes("APP_TEST_VERSION = 'v0.3.0-test.31'") ||
+  if (!versionSource.includes("APP_TEST_VERSION = 'v0.3.0-test.32'") ||
       menuSource.includes('mm-version') || !appSource.includes('Версия ${APP_TEST_VERSION}') ||
       !appSource.includes("[...wrap.children].slice(1)")) {
     throw new Error('version should only appear in DEV tools and stay visible when mobile controls are collapsed');
@@ -149,7 +149,10 @@ await step('promo card scenes use six composite cards and mirrored hand fans', a
   const promoCss = fs.readFileSync(path.join(ROOT, 'promo/promo.css'), 'utf8');
   if (!promoSource.includes('const backs = [ASSETS.shirts[0], ASSETS.shirts[1], ASSETS.shirts[2], ASSETS.shirts[3], ASSETS.shirts[4], ASSETS.shirts[8]]') ||
       !promoSource.includes("image(ASSETS.starIcon, 'promo-star')") ||
-      !promoSource.includes('180 + (2.5 - i) * 7') ||
+      !promoSource.includes('accordion._computeSlots(6)') ||
+      !promoSource.includes('cpuSlots = computeGameSlots(-1)') ||
+      !promoSource.includes('playerSlots = computeGameSlots(1)') ||
+      !promoSource.includes('REAL.h / 3') ||
       !promoSource.includes("base.src = asset(ASSETS.body)") ||
       !promoCss.includes('.promo-fan.is-stacked .promo-fan-card') ||
       !promoCss.includes('.promo-fan-card.promo-card,.promo-hand-card.promo-card{position:absolute}') ||
