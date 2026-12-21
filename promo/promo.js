@@ -10,7 +10,7 @@ const COPY = {
     lines: [
       ['Классика карточной игры', 2500], ['Игра в дурака', 3500], ['Дурак от Джокера', 3500],
       ['Зарабатывай очки стиля', 2500], ['Покупай рубашки карт', 2500],
-      ['Уникальные оформления карт', 2500], ['Создай свой уникальный стиль', 2000],
+      ['Уникальные оформления карт', 2500], ['Создай свой уникальный стиль', 2500],
       ['Проходи квесты', 2500], ['Открывай достижения', 2500],
       ['Загляни в магазинчик Джокера', 3000], ['Сразись с экспертом', 1500],
       ['Джокер ждёт тебя в игре', 5000],
@@ -20,7 +20,7 @@ const COPY = {
     lines: [
       ['Classic card game', 2500], ['Play Durak', 3500], ['Durak by Joker', 3500],
       ['Earn style points', 2500], ['Get card backs', 2500],
-      ['Unique card designs', 2500], ['Create your own style', 2000],
+      ['Unique card designs', 2500], ['Create your own style', 2500],
       ['Complete quests', 2500], ['Unlock achievements', 2500],
       ["Visit Joker's shop", 3000], ['Challenge the Expert', 1500],
       ['Joker is waiting for you', 5000],
@@ -40,16 +40,23 @@ export async function playPromo(language = 'ru') {
   const curtain = root.querySelector('.promo-curtain');
   let destroyed = false;
   let coinTimer = 0;
+  const particleFrameTimers = new Set();
   const cleanup = () => {
     destroyed = true;
     clearInterval(coinTimer);
+    for (const timer of particleFrameTimers) clearInterval(timer);
+    particleFrameTimers.clear();
     root.remove();
     document.removeEventListener('keydown', onKey);
   };
   const onKey = event => { if (event.key === 'Escape') { event.preventDefault(); } };
   document.addEventListener('keydown', onKey);
-  const fadeToBlack = async () => {
+  const fadeToBlack = async (drainRain = false) => {
     curtain.classList.add('is-black'); await wait(650);
+    // Keep existing particles behind the black curtain until their fall cycles end.
+    if (drainRain) await wait(3300);
+    for (const timer of particleFrameTimers) clearInterval(timer);
+    particleFrameTimers.clear();
     scene.replaceChildren();
     scene.style.backgroundImage = 'none';
     scene.classList.remove('promo-table');
@@ -75,12 +82,29 @@ export async function playPromo(language = 'ru') {
       if (destroyed || live >= max) return;
       live++;
       const el = document.createElement('img'); el.className = `promo-particle ${kind}`;
-      el.src = asset(srcs[Math.floor(Math.random() * srcs.length)]); el.alt = '';
+      let frameTimer = null;
+      if (kind === 'promo-coin') {
+        let frame = Math.floor(Math.random() * srcs.length);
+        el.src = asset(srcs[frame]);
+        const frameDelay = 45 + Math.random() * 115;
+        frameTimer = window.setInterval(() => {
+          frame = (frame + 1) % srcs.length;
+          el.src = asset(srcs[frame]);
+        }, frameDelay);
+        particleFrameTimers.add(frameTimer);
+      } else {
+        el.src = asset(srcs[Math.floor(Math.random() * srcs.length)]);
+      }
+      el.alt = '';
       el.style.left = `${Math.random() * 94 + 3}%`;
       if (alreadyFalling) el.style.top = `${Math.random() * 70 - 8}%`;
       el.style.setProperty('--fall-duration', `${2.1 + Math.random() * 1.8}s`);
       el.style.setProperty('--spin', `${Math.random() * 900 - 450}deg`);
-      el.addEventListener('animationend', () => { el.remove(); live--; }, { once: true });
+      if (kind === 'promo-token') el.style.setProperty('--fall-tilt', `${Math.random() * 360}deg`);
+      el.addEventListener('animationend', () => {
+        if (frameTimer !== null) { clearInterval(frameTimer); particleFrameTimers.delete(frameTimer); }
+        el.remove(); live--;
+      }, { once: true });
       scene.appendChild(el);
     };
     for (let i = 0; i < Math.min(5, max); i++) spawn(true);
@@ -104,7 +128,7 @@ export async function playPromo(language = 'ru') {
     image(ASSETS.jokerSuit, 'promo-joker promo-joker--hand promo-joker--right');
     startRain('promo-coin', ASSETS.coinFrames, 10);
     await reveal(); await wait(1300);
-    await fadeToBlack(); stopRain();
+    stopRain(); await fadeToBlack(true);
     await showText(copy.lines[3][0], copy.lines[3][1]);
 
     await fadeToBlack();
@@ -130,22 +154,24 @@ export async function playPromo(language = 'ru') {
 
     await fadeToBlack();
     startRain('promo-suit', Object.values(ASSETS.suits), 10);
-    await reveal(); await wait(1500); await fadeToBlack(); stopRain();
+    await reveal(); await wait(1500); stopRain(); await fadeToBlack(true);
     await showText(copy.lines[5][0], copy.lines[5][1]);
 
     await fadeToBlack();
     scene.style.backgroundImage = `url("${asset(ASSETS.tables[3])}")`;
     scene.classList.add('promo-table');
     image(ASSETS.decorations[1], 'promo-decor');
-    await reveal(); await wait(2000);
-    await showText(copy.lines[6][0], copy.lines[6][1]);
+    const styleTitle = document.createElement('div'); styleTitle.className = 'promo-title';
+    styleTitle.textContent = copy.lines[6][0]; scene.appendChild(styleTitle);
+    await reveal(); await wait(2500);
+    await fadeToBlack();
 
     await fadeToBlack();
     const victory = image(ASSETS.jokerWin, 'promo-victory');
     victory.classList.add('is-entering');
     await reveal(); await wait(750);
     startRain('promo-token', [ASSETS.foolToken], 10);
-    await wait(900); await fadeToBlack(); stopRain();
+    await wait(900); stopRain(); await fadeToBlack(true);
     await showText(copy.lines[7][0], copy.lines[7][1]);
 
     await fadeToBlack();
@@ -214,10 +240,21 @@ export async function playPromo(language = 'ru') {
     scene.append(cpuHand, playerHand);
     await reveal(); await wait(150);
     cpuHand.classList.add('is-visible'); playerHand.classList.add('is-visible');
-    await wait(1500);
+    await wait(2200);
     cpuHand.classList.remove('is-visible'); playerHand.classList.remove('is-visible');
-    await wait(800); await showText(copy.lines[10][0], copy.lines[10][1]);
-    await showText(copy.lines[11][0], copy.lines[11][1]);
+    await wait(1250);
+    await showText(copy.lines[10][0], 2300);
+
+    await fadeToBlack();
+    const endingJoker = image(ASSETS.jokerSuit, 'promo-end-joker');
+    const endingTitle = document.createElement('div');
+    endingTitle.className = 'promo-title promo-end-title';
+    endingTitle.textContent = copy.lines[11][0];
+    scene.appendChild(endingTitle);
+    await reveal(); await wait(3500);
+    endingJoker.classList.add('is-dimmed'); endingTitle.classList.add('is-lit');
+    await wait(1000);
+    await wait(copy.lines[11][1]);
     await fadeToBlack();
     // Intentionally remain in the black promo canvas until page reload.
     root.classList.add('promo-ended');
