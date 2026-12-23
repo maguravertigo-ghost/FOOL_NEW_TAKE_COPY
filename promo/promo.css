@@ -13,3 +13,4 @@
 .promo-timeline__toggle{flex:0 0 30px;height:26px;padding:0;border:1px solid rgba(255,255,255,.45);border-radius:6px;background:rgba(255,255,255,.12);color:#fff;font:700 14px/1 system-ui,sans-serif;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 .promo-timeline__toggle:hover,.promo-timeline__toggle:focus-visible{background:rgba(243,207,101,.28);outline:2px solid #f3cf65;outline-offset:1px}
 .promo-stage.is-paused *{animation-play-state:paused!important}
+.promo-hand-title{opacity:0;animation:none;transition:opacity .55s ease}.promo-hand-title.is-lit{opacity:1}.promo-hand-title.is-fading{opacity:0}

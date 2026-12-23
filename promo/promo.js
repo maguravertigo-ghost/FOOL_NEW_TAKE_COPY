@@ -27,8 +27,8 @@ const COPY = {
     ],
   },
 };
-const PROMO_TOTAL_MS = 93000; // programmed scene holds, transitions and rain drain; excludes asset-load stalls
-const SCENE_COUNT = 19;
+const PROMO_TOTAL_MS = 83950; // programmed scene holds, transitions and shortened rain drain; excludes asset-load stalls
+const SCENE_COUNT = 18;
 const asset = path => path;
 
 export async function playPromo(language = 'ru') {
@@ -41,7 +41,7 @@ export async function playPromo(language = 'ru') {
   const curtain = root.querySelector('.promo-curtain');
   const timeline = document.createElement('div');
   timeline.className = 'promo-timeline';
-  timeline.innerHTML = '<div class="promo-timeline__meta"><span data-time>00:00 / 01:33</span><span data-scene>СЦЕНА 00 / 19</span><span data-delay>ЗАДЕРЖКА 0.0 / 0.0 С</span><button class="promo-timeline__toggle" type="button" aria-label="Пауза" title="Пауза">Ⅱ</button></div><div class="promo-timeline__track"><i></i></div><div class="promo-timeline__phase">ОЖИДАНИЕ</div>';
+  timeline.innerHTML = '<div class="promo-timeline__meta"><span data-time>00:00 / 01:23</span><span data-scene>СЦЕНА 00 / 18</span><span data-delay>ЗАДЕРЖКА 0.0 / 0.0 С</span><button class="promo-timeline__toggle" type="button" aria-label="Пауза" title="Пауза">Ⅱ</button></div><div class="promo-timeline__track"><i></i></div><div class="promo-timeline__phase">ОЖИДАНИЕ</div>';
   root.appendChild(timeline);
   const timeLabel = timeline.querySelector('[data-time]');
   const sceneLabel = timeline.querySelector('[data-scene]');
@@ -151,10 +151,10 @@ export async function playPromo(language = 'ru') {
   };
   const onKey = event => { if (event.key === 'Escape') { event.preventDefault(); } };
   document.addEventListener('keydown', onKey);
-  const fadeToBlack = async (drainRain = false) => {
+  const fadeToBlack = async (drainRainMs = 0) => {
     curtain.classList.add('is-black'); await sleepFor(650, 'ЗАТЕМНЕНИЕ');
-    // Keep existing particles behind the black curtain until their fall cycles end.
-    if (drainRain) await sleepFor(3300, 'ЗАВЕРШЕНИЕ ЦИКЛА ЧАСТИЦ');
+    // Keep existing particles briefly behind the black curtain before clearing them.
+    if (drainRainMs > 0) await sleepFor(drainRainMs, 'КОРОТКАЯ ЧЁРНАЯ ПАУЗА');
     for (const timer of particleFrameTimers) clearInterval(timer);
     particleFrameTimers.clear();
     scene.replaceChildren();
@@ -232,7 +232,7 @@ export async function playPromo(language = 'ru') {
     image(ASSETS.jokerSuit, 'promo-joker promo-joker--hand promo-joker--right');
     startRain('promo-coin', ASSETS.coinFrames, 10);
     await reveal(); await sleepFor(1300, 'ДЖОКЕР И МОНЕТЫ');
-    stopRain(); await fadeToBlack(true);
+    stopRain(); await fadeToBlack(500);
     await showText(copy.lines[3][0], copy.lines[3][1]);
 
     await fadeToBlack();
@@ -260,7 +260,7 @@ export async function playPromo(language = 'ru') {
     await fadeToBlack();
     setScene('ДОЖДЬ ИЗ МАСТЕЙ');
     startRain('promo-suit', Object.values(ASSETS.suits), 10);
-    await reveal(); await sleepFor(1500, 'ДОЖДЬ ИЗ МАСТЕЙ'); stopRain(); await fadeToBlack(true);
+    await reveal(); await sleepFor(1500, 'ДОЖДЬ ИЗ МАСТЕЙ'); stopRain(); await fadeToBlack(500);
     await showText(copy.lines[5][0], copy.lines[5][1]);
 
     await fadeToBlack();
@@ -279,7 +279,7 @@ export async function playPromo(language = 'ru') {
     victory.classList.add('is-entering');
     await reveal(); await sleepFor(750, 'ПОЯВЛЕНИЕ ДЖОКЕРА-ПОБЕДИТЕЛЯ');
     startRain('promo-token', [ASSETS.foolToken], 10);
-    await sleepFor(900, 'ДОЖДЬ ЖЕТОНОВ'); stopRain(); await fadeToBlack(true);
+    await sleepFor(900, 'ДОЖДЬ ЖЕТОНОВ'); stopRain(); await fadeToBlack(500);
     await showText(copy.lines[7][0], copy.lines[7][1]);
 
     await fadeToBlack();
@@ -350,10 +350,16 @@ export async function playPromo(language = 'ru') {
     scene.append(cpuHand, playerHand);
     await reveal(); await sleepFor(150, 'ПОДГОТОВКА ВЕЕРОВ');
     cpuHand.classList.add('is-visible'); playerHand.classList.add('is-visible');
-    await sleepFor(2200, 'ВЕЕРА ВЫДВИНУТЫ');
+    await sleepFor(1200, 'ВЕЕРА ВЫДВИНУТЫ');
+    const challengeTitle = document.createElement('div');
+    challengeTitle.className = 'promo-title promo-hand-title';
+    challengeTitle.textContent = copy.lines[10][0];
+    scene.appendChild(challengeTitle);
+    requestAnimationFrame(() => challengeTitle.classList.add('is-lit'));
+    await sleepFor(3300, 'ТЕКСТ ВЫЗОВА В ЦЕНТРЕ ВЕЕРОВ');
     cpuHand.classList.remove('is-visible'); playerHand.classList.remove('is-visible');
-    await sleepFor(1250, 'УХОД ВЕЕРОВ ЗА ЭКРАН');
-    await showText(copy.lines[10][0], 2300);
+    challengeTitle.classList.remove('is-lit'); challengeTitle.classList.add('is-fading');
+    await sleepFor(1250, 'ВЕЕРА И ТЕКСТ УХОДЯТ');
 
     await fadeToBlack();
     setScene('ФИНАЛЬНЫЙ КАДР');
