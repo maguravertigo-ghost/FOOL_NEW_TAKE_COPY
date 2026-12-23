@@ -27,7 +27,6 @@ const COPY = {
     ],
   },
 };
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const PROMO_TOTAL_MS = 93000; // programmed scene holds, transitions and rain drain; excludes asset-load stalls
 const SCENE_COUNT = 19;
 const asset = path => path;
@@ -42,13 +41,14 @@ export async function playPromo(language = 'ru') {
   const curtain = root.querySelector('.promo-curtain');
   const timeline = document.createElement('div');
   timeline.className = 'promo-timeline';
-  timeline.innerHTML = '<div class="promo-timeline__meta"><span data-time>00:00 / 01:33</span><span data-scene>СЦЕНА 00 / 19</span><span data-delay>ЗАДЕРЖКА 0.0 / 0.0 С</span></div><div class="promo-timeline__track"><i></i></div><div class="promo-timeline__phase">ОЖИДАНИЕ</div>';
+  timeline.innerHTML = '<div class="promo-timeline__meta"><span data-time>00:00 / 01:33</span><span data-scene>СЦЕНА 00 / 19</span><span data-delay>ЗАДЕРЖКА 0.0 / 0.0 С</span><button class="promo-timeline__toggle" type="button" aria-label="Пауза" title="Пауза">Ⅱ</button></div><div class="promo-timeline__track"><i></i></div><div class="promo-timeline__phase">ОЖИДАНИЕ</div>';
   root.appendChild(timeline);
   const timeLabel = timeline.querySelector('[data-time]');
   const sceneLabel = timeline.querySelector('[data-scene]');
   const delayLabel = timeline.querySelector('[data-delay]');
   const phaseLabel = timeline.querySelector('.promo-timeline__phase');
   const progressBar = timeline.querySelector('.promo-timeline__track i');
+  const pauseButton = timeline.querySelector('.promo-timeline__toggle');
   let destroyed = false;
   let coinTimer = 0;
   let activeScene = 0;
@@ -57,32 +57,89 @@ export async function playPromo(language = 'ru') {
   let phaseDuration = 0;
   const startedAt = performance.now();
   const particleFrameTimers = new Set();
+  let isPaused = false;
+  let pausedAt = 0;
+  let pausedTotal = 0;
+  const waiters = new Set();
+  const activeElapsed = () => performance.now() - startedAt - pausedTotal - (isPaused ? performance.now() - pausedAt : 0);
+  const pauseAwareWait = ms => new Promise(resolve => {
+    let remaining = Math.max(0, ms);
+    let timer = null;
+    let scheduledAt = 0;
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (timer !== null) clearTimeout(timer);
+      waiters.delete(waiter);
+      resolve();
+    };
+    const suspend = () => {
+      if (timer === null || settled) return;
+      clearTimeout(timer);
+      remaining = Math.max(0, remaining - (performance.now() - scheduledAt));
+      timer = null;
+    };
+    const resume = () => {
+      if (settled || isPaused || timer !== null) return;
+      if (remaining <= 0) return finish();
+      scheduledAt = performance.now();
+      timer = window.setTimeout(finish, remaining);
+    };
+    const waiter = { suspend, resume };
+    waiters.add(waiter);
+    resume();
+  });
   const formatTime = ms => {
     const seconds = Math.floor(Math.max(0, ms) / 1000);
     return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
   };
   const setPhase = (label, duration = 0) => {
     activePhase = label;
-    phaseStartedAt = performance.now();
+    phaseStartedAt = activeElapsed();
     phaseDuration = duration;
     phaseLabel.textContent = label;
   };
   const sleepFor = (ms, label = 'ПАУЗА') => {
     setPhase(label, ms);
-    return wait(ms);
+    return pauseAwareWait(ms);
   };
   const setScene = label => {
     activeScene = Math.min(SCENE_COUNT, activeScene + 1);
     sceneLabel.textContent = `СЦЕНА ${String(activeScene).padStart(2, '0')} / ${SCENE_COUNT} · ${label}`;
   };
   const timelineTimer = window.setInterval(() => {
-    const elapsed = performance.now() - startedAt;
-    const delayElapsed = Math.min(phaseDuration, performance.now() - phaseStartedAt);
+    const elapsed = activeElapsed();
+    const delayElapsed = Math.min(phaseDuration, activeElapsed() - phaseStartedAt);
     timeLabel.textContent = `${formatTime(elapsed)} / ${formatTime(PROMO_TOTAL_MS)}`;
     delayLabel.textContent = `ЗАДЕРЖКА ${ (delayElapsed / 1000).toFixed(1) } / ${(phaseDuration / 1000).toFixed(1)} С`;
     progressBar.style.width = `${Math.min(100, elapsed / PROMO_TOTAL_MS * 100)}%`;
-    phaseLabel.textContent = activePhase;
+    phaseLabel.textContent = isPaused ? `ПАУЗА · ${activePhase}` : activePhase;
   }, 100);
+  const togglePause = () => {
+    if (!isPaused) {
+      isPaused = true;
+      pausedAt = performance.now();
+      waiters.forEach(waiter => waiter.suspend());
+      root.classList.add('is-paused');
+      try { root.getAnimations({ subtree: true }).forEach(animation => animation.pause()); } catch { /* CSS pause fallback below */ }
+      pauseButton.textContent = '▶';
+      pauseButton.setAttribute('aria-label', 'Продолжить');
+      pauseButton.title = 'Продолжить';
+      phaseLabel.textContent = `ПАУЗА · ${activePhase}`;
+    } else {
+      pausedTotal += performance.now() - pausedAt;
+      isPaused = false;
+      root.classList.remove('is-paused');
+      try { root.getAnimations({ subtree: true }).forEach(animation => animation.play()); } catch { /* animations may be unsupported */ }
+      waiters.forEach(waiter => waiter.resume());
+      pauseButton.textContent = 'Ⅱ';
+      pauseButton.setAttribute('aria-label', 'Пауза');
+      pauseButton.title = 'Пауза';
+      phaseLabel.textContent = activePhase;
+    }
+  };
+  pauseButton.addEventListener('click', togglePause);
   const cleanup = () => {
     destroyed = true;
     clearInterval(timelineTimer);
@@ -132,6 +189,7 @@ export async function playPromo(language = 'ru') {
         el.src = asset(srcs[frame]);
         const frameDelay = 45 + Math.random() * 115;
         frameTimer = window.setInterval(() => {
+          if (isPaused) return;
           frame = (frame + 1) % srcs.length;
           el.src = asset(srcs[frame]);
         }, frameDelay);
@@ -152,7 +210,7 @@ export async function playPromo(language = 'ru') {
       scene.appendChild(el);
     };
     for (let i = 0; i < Math.min(5, max); i++) spawn(true);
-    coinTimer = window.setInterval(() => spawn(false), 230);
+    coinTimer = window.setInterval(() => { if (!isPaused) spawn(false); }, 230);
   };
   const stopRain = () => { clearInterval(coinTimer); coinTimer = 0; };
 

@@ -137,7 +137,7 @@ await step('test version is hidden from the main menu and visible in the DEV pan
   const menuSource = fs.readFileSync(path.join(ROOT, 'js/ui/main_menu.js'), 'utf8');
   const appSource = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
   const versionSource = fs.readFileSync(path.join(ROOT, 'js/game/version.js'), 'utf8');
-  if (!versionSource.includes("APP_TEST_VERSION = 'v0.3.0-test.34'") ||
+  if (!versionSource.includes("APP_TEST_VERSION = 'v0.3.0-test.35'") ||
       menuSource.includes('mm-version') || !appSource.includes('Версия ${APP_TEST_VERSION}') ||
       !appSource.includes("[...wrap.children].slice(1)")) {
     throw new Error('version should only appear in DEV tools and stay visible when mobile controls are collapsed');
@@ -163,7 +163,10 @@ await step('promo card scenes use six composite cards and mirrored hand fans', a
       !promoCss.includes('-webkit-text-stroke') ||
       !promoSource.includes('PROMO_TOTAL_MS = 93000') ||
       !promoSource.includes('СЦЕНА ${String(activeScene).padStart(2, \'0\')} / ${SCENE_COUNT}') ||
-      !promoSource.includes('ЗАДЕРЖКА') || !promoCss.includes('.promo-timeline__track')) {
+      !promoSource.includes('ЗАДЕРЖКА') || !promoCss.includes('.promo-timeline__track') ||
+      !promoSource.includes('pauseAwareWait') || !promoSource.includes('togglePause') ||
+      !promoSource.includes('root.getAnimations({ subtree: true })') ||
+      !promoCss.includes('.promo-timeline__toggle')) {
     throw new Error('promo scene regression: expected six-card stack/fan, facing hand mirror, stars and outlined titles');
   }
 });

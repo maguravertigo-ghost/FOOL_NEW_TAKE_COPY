@@ -10,3 +10,6 @@
 .promo-timeline__track i{display:block;width:0;height:100%;border-radius:inherit;background:#f3cf65;transition:width .1s linear}
 .promo-timeline__phase{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f3cf65;font-weight:500}
 @media(max-width:520px){.promo-timeline{width:calc(100vw - 16px);padding:7px 9px;font-size:10px}.promo-timeline__meta{gap:5px}}
+.promo-timeline__toggle{flex:0 0 30px;height:26px;padding:0;border:1px solid rgba(255,255,255,.45);border-radius:6px;background:rgba(255,255,255,.12);color:#fff;font:700 14px/1 system-ui,sans-serif;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.promo-timeline__toggle:hover,.promo-timeline__toggle:focus-visible{background:rgba(243,207,101,.28);outline:2px solid #f3cf65;outline-offset:1px}
+.promo-stage.is-paused *{animation-play-state:paused!important}
