@@ -28,6 +28,8 @@ const COPY = {
   },
 };
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const PROMO_TOTAL_MS = 93000; // programmed scene holds, transitions and rain drain; excludes asset-load stalls
+const SCENE_COUNT = 19;
 const asset = path => path;
 
 export async function playPromo(language = 'ru') {
@@ -38,11 +40,52 @@ export async function playPromo(language = 'ru') {
   document.body.appendChild(root);
   const scene = root.querySelector('.promo-scene');
   const curtain = root.querySelector('.promo-curtain');
+  const timeline = document.createElement('div');
+  timeline.className = 'promo-timeline';
+  timeline.innerHTML = '<div class="promo-timeline__meta"><span data-time>00:00 / 01:33</span><span data-scene>СЦЕНА 00 / 19</span><span data-delay>ЗАДЕРЖКА 0.0 / 0.0 С</span></div><div class="promo-timeline__track"><i></i></div><div class="promo-timeline__phase">ОЖИДАНИЕ</div>';
+  root.appendChild(timeline);
+  const timeLabel = timeline.querySelector('[data-time]');
+  const sceneLabel = timeline.querySelector('[data-scene]');
+  const delayLabel = timeline.querySelector('[data-delay]');
+  const phaseLabel = timeline.querySelector('.promo-timeline__phase');
+  const progressBar = timeline.querySelector('.promo-timeline__track i');
   let destroyed = false;
   let coinTimer = 0;
+  let activeScene = 0;
+  let activePhase = 'ОЖИДАНИЕ';
+  let phaseStartedAt = performance.now();
+  let phaseDuration = 0;
+  const startedAt = performance.now();
   const particleFrameTimers = new Set();
+  const formatTime = ms => {
+    const seconds = Math.floor(Math.max(0, ms) / 1000);
+    return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  };
+  const setPhase = (label, duration = 0) => {
+    activePhase = label;
+    phaseStartedAt = performance.now();
+    phaseDuration = duration;
+    phaseLabel.textContent = label;
+  };
+  const sleepFor = (ms, label = 'ПАУЗА') => {
+    setPhase(label, ms);
+    return wait(ms);
+  };
+  const setScene = label => {
+    activeScene = Math.min(SCENE_COUNT, activeScene + 1);
+    sceneLabel.textContent = `СЦЕНА ${String(activeScene).padStart(2, '0')} / ${SCENE_COUNT} · ${label}`;
+  };
+  const timelineTimer = window.setInterval(() => {
+    const elapsed = performance.now() - startedAt;
+    const delayElapsed = Math.min(phaseDuration, performance.now() - phaseStartedAt);
+    timeLabel.textContent = `${formatTime(elapsed)} / ${formatTime(PROMO_TOTAL_MS)}`;
+    delayLabel.textContent = `ЗАДЕРЖКА ${ (delayElapsed / 1000).toFixed(1) } / ${(phaseDuration / 1000).toFixed(1)} С`;
+    progressBar.style.width = `${Math.min(100, elapsed / PROMO_TOTAL_MS * 100)}%`;
+    phaseLabel.textContent = activePhase;
+  }, 100);
   const cleanup = () => {
     destroyed = true;
+    clearInterval(timelineTimer);
     clearInterval(coinTimer);
     for (const timer of particleFrameTimers) clearInterval(timer);
     particleFrameTimers.clear();
@@ -52,20 +95,21 @@ export async function playPromo(language = 'ru') {
   const onKey = event => { if (event.key === 'Escape') { event.preventDefault(); } };
   document.addEventListener('keydown', onKey);
   const fadeToBlack = async (drainRain = false) => {
-    curtain.classList.add('is-black'); await wait(650);
+    curtain.classList.add('is-black'); await sleepFor(650, 'ЗАТЕМНЕНИЕ');
     // Keep existing particles behind the black curtain until their fall cycles end.
-    if (drainRain) await wait(3300);
+    if (drainRain) await sleepFor(3300, 'ЗАВЕРШЕНИЕ ЦИКЛА ЧАСТИЦ');
     for (const timer of particleFrameTimers) clearInterval(timer);
     particleFrameTimers.clear();
     scene.replaceChildren();
     scene.style.backgroundImage = 'none';
     scene.classList.remove('promo-table');
   };
-  const reveal = async () => { curtain.classList.remove('is-black'); await wait(650); };
+  const reveal = async () => { curtain.classList.remove('is-black'); await sleepFor(650, 'ПРОЯВЛЕНИЕ СЦЕНЫ'); };
   const showText = async (text, duration) => {
+    setScene(`ТЕКСТ: ${text}`);
     await fadeToBlack();
     const label = document.createElement('div'); label.className = 'promo-title'; label.textContent = text;
-    scene.appendChild(label); await reveal(); await wait(duration);
+    scene.appendChild(label); await reveal(); await sleepFor(duration, `ТЕКСТ: ${text}`);
   };
   const image = (src, klass) => { const el = document.createElement('img'); el.src = asset(src); el.className = klass; el.alt = ''; el.draggable = false; scene.appendChild(el); return el; };
   const promoCard = (back) => {
@@ -114,24 +158,27 @@ export async function playPromo(language = 'ru') {
 
   try {
     curtain.classList.add('is-black');
-    await wait(500);
+    await sleepFor(500, 'ЧЁРНЫЙ ВХОД');
+    setScene('ЛОГОТИП');
     scene.style.backgroundImage = `url("${asset(ASSETS.mainMenuBg)}")`;
     image(ASSETS.logos[language], 'promo-logo');
-    await reveal(); await wait(2000);
+    await reveal(); await sleepFor(2000, 'ЛОГОТИП НА ФОНЕ МЕНЮ');
     await fadeToBlack();
 
     for (const [line, duration] of copy.lines.slice(0, 3)) await showText(line, duration);
 
     await fadeToBlack();
+    setScene('ДЖОКЕР И ДОЖДЬ МОНЕТ');
     image(ASSETS.jokerFaceSmiling, 'promo-joker promo-joker--face');
     image(ASSETS.jokerSuit, 'promo-joker promo-joker--hand promo-joker--left');
     image(ASSETS.jokerSuit, 'promo-joker promo-joker--hand promo-joker--right');
     startRain('promo-coin', ASSETS.coinFrames, 10);
-    await reveal(); await wait(1300);
+    await reveal(); await sleepFor(1300, 'ДЖОКЕР И МОНЕТЫ');
     stopRain(); await fadeToBlack(true);
     await showText(copy.lines[3][0], copy.lines[3][1]);
 
     await fadeToBlack();
+    setScene('ВЕЕР РУБАШЕК');
     const fan = document.createElement('div'); fan.className = 'promo-fan'; scene.appendChild(fan);
     const backs = [ASSETS.shirts[0], ASSETS.shirts[1], ASSETS.shirts[2], ASSETS.shirts[3], ASSETS.shirts[4], ASSETS.shirts[8]];
     fan.classList.add('is-stacked');
@@ -146,35 +193,39 @@ export async function playPromo(language = 'ru') {
       card.style.setProperty('--stack-y', `${i * 0.8}px`);
       card.style.setProperty('--back-delay', `${i * 35}ms`); fan.appendChild(card);
     });
-    await reveal(); await wait(350);
+    await reveal(); await sleepFor(350, 'СТОПКА КАРТ');
     fan.classList.remove('is-stacked');
-    await wait(1500); fan.classList.add('is-folded'); await wait(500);
-    fan.classList.add('is-scattered'); await wait(450);
+    await sleepFor(1500, 'РАСКРЫТЫЙ ВЕЕР'); fan.classList.add('is-folded'); await sleepFor(500, 'СБОР ВЕЕРА');
+    fan.classList.add('is-scattered'); await sleepFor(450, 'РАЗЛЁТ КАРТ');
     await showText(copy.lines[4][0], copy.lines[4][1]);
 
     await fadeToBlack();
+    setScene('ДОЖДЬ ИЗ МАСТЕЙ');
     startRain('promo-suit', Object.values(ASSETS.suits), 10);
-    await reveal(); await wait(1500); stopRain(); await fadeToBlack(true);
+    await reveal(); await sleepFor(1500, 'ДОЖДЬ ИЗ МАСТЕЙ'); stopRain(); await fadeToBlack(true);
     await showText(copy.lines[5][0], copy.lines[5][1]);
 
     await fadeToBlack();
+    setScene('СТОЛ И ДЕКОРАЦИЯ');
     scene.style.backgroundImage = `url("${asset(ASSETS.tables[3])}")`;
     scene.classList.add('promo-table');
     image(ASSETS.decorations[1], 'promo-decor');
     const styleTitle = document.createElement('div'); styleTitle.className = 'promo-title';
     styleTitle.textContent = copy.lines[6][0]; scene.appendChild(styleTitle);
-    await reveal(); await wait(2500);
+    await reveal(); await sleepFor(2500, 'ТЕКСТ ПОВЕРХ ДЕКОРАЦИИ');
     await fadeToBlack();
 
     await fadeToBlack();
+    setScene('ПОБЕДА И ЖЕТОНЫ');
     const victory = image(ASSETS.jokerWin, 'promo-victory');
     victory.classList.add('is-entering');
-    await reveal(); await wait(750);
+    await reveal(); await sleepFor(750, 'ПОЯВЛЕНИЕ ДЖОКЕРА-ПОБЕДИТЕЛЯ');
     startRain('promo-token', [ASSETS.foolToken], 10);
-    await wait(900); stopRain(); await fadeToBlack(true);
+    await sleepFor(900, 'ДОЖДЬ ЖЕТОНОВ'); stopRain(); await fadeToBlack(true);
     await showText(copy.lines[7][0], copy.lines[7][1]);
 
     await fadeToBlack();
+    setScene('ЗВЁЗДЫ ДОСТИЖЕНИЙ');
     for (let i = 0; i < 10; i++) {
       const star = image(ASSETS.starIcon, 'promo-star');
       star.style.left = `${6 + Math.random() * 88}%`;
@@ -184,12 +235,13 @@ export async function playPromo(language = 'ru') {
     }
     const achievementTitle = document.createElement('div'); achievementTitle.className = 'promo-title';
     achievementTitle.textContent = copy.lines[8][0]; scene.appendChild(achievementTitle);
-    await reveal(); await wait(copy.lines[8][1]);
+    await reveal(); await sleepFor(copy.lines[8][1], 'ТЕКСТ И ЗВЁЗДЫ');
 
-    await fadeToBlack(); image(ASSETS.jokerShop, 'promo-shop-joker'); await reveal(); await wait(2500);
+    await fadeToBlack(); setScene('ИЗОБРАЖЕНИЕ МАГАЗИНЧИКА'); image(ASSETS.jokerShop, 'promo-shop-joker'); await reveal(); await sleepFor(2500, 'МАГАЗИНЧИК ДЖОКЕРА');
     await showText(copy.lines[9][0], copy.lines[9][1]);
 
     await fadeToBlack();
+    setScene('ВЕЕРА ИГРОКА И ИИ');
     const cpuHand = document.createElement('div'); cpuHand.className = 'promo-hand promo-hand--cpu';
     const playerHand = document.createElement('div'); playerHand.className = 'promo-hand promo-hand--player';
     const width = root.clientWidth || window.innerWidth;
@@ -238,23 +290,24 @@ export async function playPromo(language = 'ru') {
     populateHand(cpuHand, cpuSlots, -1);
     populateHand(playerHand, playerSlots, 1);
     scene.append(cpuHand, playerHand);
-    await reveal(); await wait(150);
+    await reveal(); await sleepFor(150, 'ПОДГОТОВКА ВЕЕРОВ');
     cpuHand.classList.add('is-visible'); playerHand.classList.add('is-visible');
-    await wait(2200);
+    await sleepFor(2200, 'ВЕЕРА ВЫДВИНУТЫ');
     cpuHand.classList.remove('is-visible'); playerHand.classList.remove('is-visible');
-    await wait(1250);
+    await sleepFor(1250, 'УХОД ВЕЕРОВ ЗА ЭКРАН');
     await showText(copy.lines[10][0], 2300);
 
     await fadeToBlack();
+    setScene('ФИНАЛЬНЫЙ КАДР');
     const endingJoker = image(ASSETS.jokerSuit, 'promo-end-joker');
     const endingTitle = document.createElement('div');
     endingTitle.className = 'promo-title promo-end-title';
     endingTitle.textContent = copy.lines[11][0];
     scene.appendChild(endingTitle);
-    await reveal(); await wait(3500);
+    await reveal(); await sleepFor(3500, 'ДЖОКЕР');
     endingJoker.classList.add('is-dimmed'); endingTitle.classList.add('is-lit');
-    await wait(1000);
-    await wait(copy.lines[11][1]);
+    await sleepFor(1000, 'ПЕРЕХОД К ФИНАЛЬНОМУ ТЕКСТУ');
+    await sleepFor(copy.lines[11][1], 'ФИНАЛЬНЫЙ ТЕКСТ');
     await fadeToBlack();
     // Intentionally remain in the black promo canvas until page reload.
     root.classList.add('promo-ended');
