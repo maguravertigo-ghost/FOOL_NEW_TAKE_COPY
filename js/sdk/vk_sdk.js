@@ -10,6 +10,12 @@ function describeVkError(error) {
   return error.error_msg || error.error_type || error.message || JSON.stringify(error);
 }
 
+function rewardError(code, details) {
+  const error = new Error(details || code);
+  error.code = code;
+  return error;
+}
+
 export class VKGamesSDK {
   constructor() {
     this.sdk = null;
@@ -202,23 +208,33 @@ export class VKGamesSDK {
       return;
     }
     let unsubscribe = null;
+    let showStarted = false;
+    let showStartAt = 0;
     try {
       // Check triggers background preloading; ShowNativeAds itself requests
       // materials if they are not ready yet, so a false check must not block the ad.
       const ready = await this._checkNativeAds('reward');
       console.info('[vk] reward ad preload ready:', ready);
-      unsubscribe = this._subscribeShowStart(onOpen);
+      unsubscribe = this._subscribeShowStart(() => {
+        showStarted = true;
+        onOpen?.();
+      });
+      showStartAt = Date.now();
       const data = await this.sdk.send('VKWebAppShowNativeAds', { ad_format: 'reward' });
       // Reward is granted only after VK confirms the ad was shown.
       if (data?.result === true) {
         onReward?.();
       } else {
-        console.info('[vk] reward ad not shown');
-        onError?.(new Error('vk_reward_ad_not_shown'));
+        const code = showStarted || Date.now() - showStartAt >= 2500
+          ? 'reward_interrupted' : 'reward_unavailable';
+        console.info('[vk] reward ad not shown', code);
+        onError?.(rewardError(code, describeVkError(data)));
       }
     } catch (error) {
-      console.warn('[vk] rewarded ad failed', describeVkError(error));
-      onError?.(error);
+      const code = showStarted || (showStartAt && Date.now() - showStartAt >= 2500)
+        ? 'reward_interrupted' : 'reward_unavailable';
+      console.warn('[vk] rewarded ad failed', code, describeVkError(error));
+      onError?.(rewardError(code, describeVkError(error)));
     } finally {
       unsubscribe?.();
       onClose?.();

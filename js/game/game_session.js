@@ -1487,7 +1487,7 @@ el.querySelector('[data-action="ad"]').addEventListener('click', async () => {
 
   const result = await new Promise(resolve => {
     let rewarded = false;
-    let adOpened = false;
+    let errorCode = null;
     let done = false;
     let tid;
     const finishResult = resolve;
@@ -1495,7 +1495,7 @@ el.querySelector('[data-action="ad"]').addEventListener('click', async () => {
       if (done) return;
       done = true;
       clearTimeout(tid);
-      if (adOpened) this.app.resumeFromAd();
+      this.app.resumeFromAd();
       finishResult(r);
     };
     const timeoutMs = ysdk.isMock ? 1500 : 15000;
@@ -1503,11 +1503,13 @@ el.querySelector('[data-action="ad"]').addEventListener('click', async () => {
       console.warn('[ad] timeout — forcing close');
       finish({ timeout: true });
     }, timeoutMs);
+    // Pause before calling VK Bridge: the ad overlay can appear before onOpen.
+    this.app.pauseForAd();
     ysdk.showRewarded({
-      onOpen: () => { adOpened = true; this.app.pauseForAd(); },
+      onOpen: () => {},
       onReward: () => { rewarded = true; },
-      onClose:  () => finish({ rewarded }),
-      onError:  () => finish({ error: true }),
+      onClose:  () => finish({ rewarded, errorCode }),
+      onError:  (err) => finish({ error: true, errorCode: err?.code || null }),
     });
   });
 
@@ -1538,9 +1540,14 @@ el.querySelector('[data-action="ad"]').addEventListener('click', async () => {
 	btn.disabled = false;
 	btn.textContent = t('game.over.ad');
 
-	if (result.timeout || result.error) {
+	if (result.timeout || result.errorCode === 'reward_interrupted') {
 	  showMessage(
-		t('game.over.adError'),
+		t('game.over.adInterrupted'),
+		{ title: t('game.over.adTitle') }
+	  );
+	} else if (result.error) {
+	  showMessage(
+		t('game.over.adBlocked'),
 		{ title: t('game.over.adTitle') }
 	  );
 	}

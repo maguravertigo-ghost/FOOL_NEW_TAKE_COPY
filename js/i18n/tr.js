@@ -177,6 +177,8 @@ export const TR = {
   'game.over.adNoNet':    'İnternet bağlantısı yok.<br><br>İnternete bağlanın ve tekrar deneyin.',
   'game.over.adTimeout':  'Bağlantı kesildi.<br><br>İnternete bağlanın ve oyunu yeniden başlatın.',
   'game.over.adError':    'Reklam şu anda kullanılamıyor.<br><br>Lütfen daha sonra tekrar deneyin.',
+  'game.over.adInterrupted': 'Ödül alınmadı.<br><br>500 stil puanı için reklamı sonuna kadar izleyin.',
+  'game.over.adBlocked':  'Ödül alınmadı.<br><br>Reklam kullanılamıyor — tarayıcıdaki reklam engelleyicisi bunu engelliyor olabilir. Kapatıp tekrar deneyin.',
   'game.over.replay':     'TEKRAR OYNA',
   'game.over.menu':       'MENÜYE ÇIK',
 
@@ -288,6 +290,8 @@ export const TR = {
   'shop.buy.adQuestion':  '<b>{label}</b> öğesini reklam izleyerek almak ister misiniz?',
   'shop.buy.adSuccess':   'Öğe başarıyla açıldı!',
   'shop.buy.adError':     'Reklam kullanılamıyor.<br><br>Lütfen daha sonra tekrar deneyin.',
+  'shop.buy.adInterrupted': 'Ödül alınmadı.<br><br>Öğeyi açmak için reklamı sonuna kadar izleyin.',
+  'shop.buy.adBlocked':   'Ödül alınmadı.<br><br>Reklam kullanılamıyor — tarayıcıdaki reklam engelleyicisi bunu engelliyor olabilir. Kapatıp tekrar deneyin.',
 
   'tutorial.skip':  'Atla',
   'tutorial.start': 'OYUNU BAŞLAT',

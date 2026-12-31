@@ -193,7 +193,7 @@ class App {
 
     // Платформа сообщает: пора на паузу / можно продолжить
     ysdk.on('game_api_pause', () => {
-      if (this._paused || !this.session) return;
+      if (this._paused || !this.session || this._inAd) return;
       if (document.getElementById('game-over')) return;
       this._openPause();
     });
@@ -207,6 +207,7 @@ class App {
       audio.stopAllSfx();
       audio.pauseMusic();
       try { saveProgress(); } catch { /* noop */ }
+      if (this._inAd) return;
       if (document.getElementById('game-over')) return;
       if (this.session && !this._paused) this._openPause();
     };
@@ -223,6 +224,28 @@ class App {
     });
     window.addEventListener('blur',  onHide);
     window.addEventListener('focus', onShow);
+
+    // VK Games web runs in a cross-origin iframe where blur/visibilitychange
+    // are not always delivered on tab switch. Poll focus state as a fallback.
+    let wasHidden = false;
+    let hiddenTicks = 0;
+    setInterval(() => {
+      const hidden = document.hidden ||
+        (typeof document.hasFocus === 'function' && !document.hasFocus());
+      if (hidden) {
+        hiddenTicks++;
+        if (!wasHidden && hiddenTicks >= 2) {
+          wasHidden = true;
+          onHide();
+        }
+      } else {
+        hiddenTicks = 0;
+        if (wasHidden) {
+          wasHidden = false;
+          onShow();
+        }
+      }
+    }, 300);
 
     this._applyScenePreset();
 
@@ -309,15 +332,14 @@ async maybeShowAd() {
     await new Promise(r => setTimeout(r, 300));
     return;
   }
-	this._lastAdAt = now;
+    this._lastAdAt = now;
     await new Promise((resolve) => {
       let done = false;
-      let adOpened = false;
       const finish = () => {
         if (done) return;
         done = true;
         clearTimeout(tid);
-        if (adOpened) this.resumeFromAd();
+        this.resumeFromAd();
         resolve();
       };
       const tid = setTimeout(() => {
@@ -325,8 +347,10 @@ async maybeShowAd() {
         finish();
       }, 15000);
 
+      // Pause immediately so nothing keeps running underneath a VK ad overlay.
+      this.pauseForAd();
       ysdk.showInterstitial({
-        onOpen:  () => { adOpened = true; this.pauseForAd(); },
+        onOpen:  () => {},
         onClose: () => finish(),
         onError: () => finish(),
       });

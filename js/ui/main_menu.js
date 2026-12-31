@@ -2004,30 +2004,29 @@ _confirmBuy(root, key) {
           const { ysdk } = await import('../sdk/vk_sdk.js');
           
           const result = await new Promise(resolve => {
-            let adOpened = false;
             let rewarded = false;
+            let errorCode = null;
             let done = false;
             let tid;
             const finish = (r) => {
               if (done) return;
               done = true;
               clearTimeout(tid);
-              if (adOpened) this.onAdClose?.();
+              this.onAdClose?.();
               resolve(r);
             };
             const timeoutMs = ysdk.isMock ? 2000 : 15000;
             tid = setTimeout(() => {
               console.warn('[ad] shop rewarded timeout');
-              finish({ rewarded: false, timeout: true });
+              finish({ rewarded: false, errorCode: 'reward_interrupted' });
             }, timeoutMs);
+            // Pause before calling VK Bridge: the ad overlay can appear before onOpen.
+            this.onAdOpen?.();
             ysdk.showRewarded({
-              onOpen: () => {
-                adOpened = true;
-                this.onAdOpen?.();
-              },
+              onOpen: () => {},
               onReward: () => { rewarded = true; },
-              onClose:  () => finish({ rewarded }),
-              onError:  () => finish({ rewarded: false, error: true }),
+              onClose:  () => finish({ rewarded, errorCode }),
+              onError:  (err) => finish({ rewarded: false, errorCode: err?.code || null }),
             });
           });
 
@@ -2044,7 +2043,9 @@ _confirmBuy(root, key) {
             showMessage(t('shop.buy.adSuccess'), { title: t('shop.buy.adTitle') });
           } else {
             this._shopPendingFocus = null;
-            showMessage(t('shop.buy.adError'), { title: t('shop.buy.adTitle') });
+            const key = result.errorCode === 'reward_interrupted'
+              ? 'shop.buy.adInterrupted' : 'shop.buy.adBlocked';
+            showMessage(t(key), { title: t('shop.buy.adTitle') });
           }
         },
         onCancel: () => { this._shopPendingFocus = null; }

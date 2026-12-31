@@ -169,6 +169,8 @@ export const EN = {
   'game.over.adNoNet':    'No internet connection.<br><br>Connect to the internet and try again.',
   'game.over.adTimeout':  'Connection lost.<br><br>Connect to the internet and restart the game.',
   'game.over.adError':    'Ad is not available right now.<br><br>Please try again later.',
+  'game.over.adInterrupted': 'Reward not received.<br><br>Watch the ad to the end to get 500 style points.',
+  'game.over.adBlocked':  'Reward not received.<br><br>The ad is unavailable — an ad blocker may be blocking it. Disable it and try again.',
   'game.over.replay':     'PLAY AGAIN',
   'game.over.menu':       'EXIT TO MENU',
 
@@ -280,6 +282,8 @@ export const EN = {
   'shop.buy.adQuestion':  'Get <b>{label}</b> by watching an ad?',
   'shop.buy.adSuccess':   'Item successfully unlocked!',
   'shop.buy.adError':     'Ad is not available.<br><br>Please try again later.',
+  'shop.buy.adInterrupted': 'Reward not received.<br><br>Watch the ad to the end to unlock the item.',
+  'shop.buy.adBlocked':   'Reward not received.<br><br>The ad is unavailable — an ad blocker may be blocking it. Disable it and try again.',
 
   'tutorial.skip':  'Skip',
   'tutorial.start': 'START GAME',
