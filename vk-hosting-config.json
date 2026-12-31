@@ -1,0 +1,9 @@
+{
+  "static_path": "vk_build",
+  "app_id": 55009471,
+  "endpoints": {
+    "mobile": "index.html",
+    "web": "index.html",
+    "mvk": "index.html"
+  }
+}

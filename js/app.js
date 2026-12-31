@@ -1,4 +1,4 @@
-import { ysdk } from './sdk/yandex_sdk.js';
+import { ysdk } from './sdk/vk_sdk.js';
 import { audio } from './audio/audio_engine.js';
 import { uiScale } from './ui/ui_scale.js';
 

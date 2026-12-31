@@ -94,7 +94,7 @@ export function saveProgress() {
 
   // опционально — облачный синк через SDK. Ошибок локально не даёт.
   try {
-    import('../sdk/yandex_sdk.js')
+    import('../sdk/vk_sdk.js')
       .then(({ ysdk }) => ysdk.saveProgress(Progress))
       .catch(() => {});
   } catch { /* noop */ }

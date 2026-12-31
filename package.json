@@ -1,0 +1,14 @@
+{
+  "name": "durak-ot-jokera-vk",
+  "private": true,
+  "version": "1.0.0",
+  "homepage": ".",
+  "scripts": {
+    "build:vk": "node tools/build_vk.cjs",
+    "predeploy": "npm run build:vk",
+    "deploy": "vk-miniapps-deploy"
+  },
+  "devDependencies": {
+    "@vkontakte/vk-miniapps-deploy": "^1.0.4"
+  }
+}

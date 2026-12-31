@@ -14,7 +14,7 @@ import { ASSETS, svgInstance } from '../assets.js';
 import { AI } from './ai.js';
 import { OpponentModel } from './opponent_model.js';
 import { GameSettings, saveSettings } from './settings.js';
-import { ysdk } from '../sdk/yandex_sdk.js';
+import { ysdk } from '../sdk/vk_sdk.js';
 import { uiScale } from '../ui/ui_scale.js';
 // в начале файла должен быть расширенный импорт:
   import { Progress, saveProgress, addStylePoints, creditQuest,
@@ -1488,7 +1488,7 @@ el.querySelector('[data-action="ad"]').addEventListener('click', async () => {
 
   await this.app.fade.toBlack(280);
 
-  const { ysdk } = await import('../sdk/yandex_sdk.js');
+  const { ysdk } = await import('../sdk/vk_sdk.js');
 
   const result = await new Promise(resolve => {
     let rewarded = false;

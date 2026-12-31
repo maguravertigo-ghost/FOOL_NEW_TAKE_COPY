@@ -1,4 +1,4 @@
-import { ysdk } from '../sdk/yandex_sdk.js';
+import { ysdk } from '../sdk/vk_sdk.js';
 import { DEV_MODE } from '../game/constants.js';
 import { APP_TEST_VERSION } from '../game/version.js';
 import { audio } from '../audio/audio_engine.js';
@@ -2001,7 +2001,7 @@ _confirmBuy(root, key) {
       {
         title: t('shop.buy.adTitle'),
         onConfirm: async () => {
-          const { ysdk } = await import('../sdk/yandex_sdk.js');
+          const { ysdk } = await import('../sdk/vk_sdk.js');
           
           const result = await new Promise(resolve => {
             let adOpened = false;

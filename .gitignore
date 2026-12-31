@@ -29,3 +29,6 @@ node_modules/
 
 # yandex archive builds
 yandex_zip/
+
+# generated VK hosting build
+vk_build/
