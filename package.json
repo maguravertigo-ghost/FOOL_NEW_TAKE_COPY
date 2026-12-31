@@ -5,7 +5,7 @@
   "homepage": ".",
   "scripts": {
     "build:vk": "node tools/build_vk.cjs",
-    "predeploy": "npm run build:vk",
+    "predeploy": "npm run build:vk && node tools/patch_vk_deploy_node12.cjs",
     "deploy": "vk-miniapps-deploy"
   },
   "devDependencies": {
