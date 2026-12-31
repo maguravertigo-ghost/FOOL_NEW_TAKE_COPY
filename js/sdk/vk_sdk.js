@@ -44,6 +44,7 @@ export class VKGamesSDK {
       this._platform = 'vk';
       this._ready = true;
       this._bindLifecycle();
+      this._preloadAds();
       console.info('[vk] Bridge initialized');
       return true;
     } catch (error) {
@@ -63,6 +64,24 @@ export class VKGamesSDK {
       if (detail?.type === 'VKWebAppViewRestore') this._setPaused(false);
     });
     document.addEventListener('visibilitychange', () => this._setPaused(document.hidden));
+  }
+
+  async _checkNativeAds(ad_format) {
+    if (!this.sdk) return false;
+    try {
+      const data = await this.sdk.send('VKWebAppCheckNativeAds', { ad_format });
+      return data?.result === true;
+    } catch (error) {
+      console.info('[vk] ad check unavailable', ad_format, error?.message || error);
+      return false;
+    }
+  }
+
+  _preloadAds() {
+    if (!this.sdk) return;
+    for (const ad_format of ['interstitial', 'reward']) {
+      this._checkNativeAds(ad_format);
+    }
   }
 
   _setPaused(paused) {
@@ -122,9 +141,45 @@ export class VKGamesSDK {
   isAuthorized() { return this._platform === 'vk' && this._ready; }
   async authorize() { return null; }
 
-  async showInterstitial({ onClose } = {}) {
-    // Ads are deliberately not enabled until VK monetization is configured.
-    onClose?.(false);
+  _subscribeShowStart(onOpen) {
+    let opened = false;
+    const handler = ({ detail }) => {
+      if (detail?.type === 'VKWebAppShowNativeAdsResult' && !opened) {
+        opened = true;
+        onOpen?.();
+      }
+    };
+    this.sdk.subscribe(handler);
+    return () => {
+      if (typeof this.sdk.unsubscribe === 'function') this.sdk.unsubscribe(handler);
+    };
+  }
+
+  async showInterstitial({ onOpen, onClose, onError } = {}) {
+    if (this.isMock || this._platform !== 'vk' || !this.sdk) {
+      console.info('[vk] interstitial skipped (no VK Bridge)');
+      onClose?.(false);
+      return;
+    }
+    let unsubscribe = null;
+    try {
+      await this._checkNativeAds('interstitial');
+      unsubscribe = this._subscribeShowStart(onOpen);
+      const data = await this.sdk.send('VKWebAppShowNativeAds', { ad_format: 'interstitial' });
+      if (data?.result === true) {
+        onClose?.(true);
+      } else {
+        console.info('[vk] interstitial not shown');
+        onError?.(new Error('vk_interstitial_not_shown'));
+        onClose?.(false);
+      }
+    } catch (error) {
+      console.warn('[vk] interstitial ad failed', error?.message || error);
+      onError?.(error);
+      onClose?.(false);
+    } finally {
+      unsubscribe?.();
+    }
   }
 
   async showRewarded({ onOpen, onReward, onClose, onError } = {}) {
@@ -135,9 +190,35 @@ export class VKGamesSDK {
       setTimeout(() => { onReward?.(); onClose?.(); }, 500);
       return;
     }
-    // Never grant a reward in VK until the real VK ad result is verified.
-    onError?.(new Error('vk_ads_not_configured'));
-    onClose?.();
+    if (this._platform !== 'vk' || !this.sdk) {
+      onError?.(new Error('vk_ads_unavailable'));
+      onClose?.();
+      return;
+    }
+    let unsubscribe = null;
+    try {
+      const ready = await this._checkNativeAds('reward');
+      if (!ready) {
+        console.info('[vk] no reward ad materials available');
+        onError?.(new Error('vk_reward_ads_not_ready'));
+        return;
+      }
+      unsubscribe = this._subscribeShowStart(onOpen);
+      const data = await this.sdk.send('VKWebAppShowNativeAds', { ad_format: 'reward' });
+      // Reward is granted only after VK confirms the ad was shown.
+      if (data?.result === true) {
+        onReward?.();
+      } else {
+        console.info('[vk] reward ad not shown');
+        onError?.(new Error('vk_reward_ad_not_shown'));
+      }
+    } catch (error) {
+      console.warn('[vk] rewarded ad failed', error?.message || error);
+      onError?.(error);
+    } finally {
+      unsubscribe?.();
+      onClose?.();
+    }
   }
 
   async requestFullscreen() {
