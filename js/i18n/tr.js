@@ -287,6 +287,7 @@ export const TR = {
   'shop.buy.adTitle':     'Reklam ödülü',
   'shop.buy.adQuestion':  '<b>{label}</b> öğesini reklam izleyerek almak ister misiniz?',
   'shop.buy.adSuccess':   'Öğe başarıyla açıldı!',
+  'shop.buy.adError':     'Reklam kullanılamıyor.<br><br>Lütfen daha sonra tekrar deneyin.',
 
   'tutorial.skip':  'Atla',
   'tutorial.start': 'OYUNU BAŞLAT',

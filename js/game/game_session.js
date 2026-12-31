@@ -1475,13 +1475,8 @@ el.querySelector('[data-action="ad"]').addEventListener('click', async () => {
   const btn = el.querySelector('[data-action="ad"]');
   if (btn.disabled) return;
 
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-	showMessage(
-	  t('game.over.adNoNet'),
-	  { title: t('game.over.adNoConnTitle') }
-	);
-    return;
-  }
+  // navigator.onLine is unreliable inside the VK Games iframe; let VK Bridge
+  // report ad availability instead of blocking the button with a false negative.
 
   btn.disabled = true;
   btn.textContent = t('game.over.adLoading');
@@ -1503,7 +1498,7 @@ el.querySelector('[data-action="ad"]').addEventListener('click', async () => {
       if (adOpened) this.app.resumeFromAd();
       finishResult(r);
     };
-    const timeoutMs = ysdk.isMock ? 1500 : 8000;
+    const timeoutMs = ysdk.isMock ? 1500 : 15000;
     tid = setTimeout(() => {
       console.warn('[ad] timeout — forcing close');
       finish({ timeout: true });
@@ -1543,12 +1538,7 @@ el.querySelector('[data-action="ad"]').addEventListener('click', async () => {
 	btn.disabled = false;
 	btn.textContent = t('game.over.ad');
 
-	if (result.timeout) {
-	  showMessage(
-		t('game.over.adTimeout'),
-		{ title: t('game.over.adNoConnTitle') }
-	  );
-	} else if (result.error) {
+	if (result.timeout || result.error) {
 	  showMessage(
 		t('game.over.adError'),
 		{ title: t('game.over.adTitle') }

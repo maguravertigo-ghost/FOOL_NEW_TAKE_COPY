@@ -279,6 +279,7 @@ export const EN = {
   'shop.buy.adTitle':     'Reward for watching ad',
   'shop.buy.adQuestion':  'Get <b>{label}</b> by watching an ad?',
   'shop.buy.adSuccess':   'Item successfully unlocked!',
+  'shop.buy.adError':     'Ad is not available.<br><br>Please try again later.',
 
   'tutorial.skip':  'Skip',
   'tutorial.start': 'START GAME',

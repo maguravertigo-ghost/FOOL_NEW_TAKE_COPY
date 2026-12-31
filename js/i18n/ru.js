@@ -289,6 +289,7 @@ export const RU = {
   'shop.buy.adTitle':     'Награда за рекламу',
   'shop.buy.adQuestion':  'Получить <b>{label}</b> за просмотр рекламы?',
   'shop.buy.adSuccess':   'Элемент успешно разблокирован!',
+  'shop.buy.adError':     'Реклама недоступна.<br><br>Попробуйте ещё раз позже.',
 
   // ---- Tutorial ----
   'tutorial.skip':  'Пропустить',

@@ -2006,21 +2006,32 @@ _confirmBuy(root, key) {
           const result = await new Promise(resolve => {
             let adOpened = false;
             let rewarded = false;
+            let done = false;
+            let tid;
+            const finish = (r) => {
+              if (done) return;
+              done = true;
+              clearTimeout(tid);
+              if (adOpened) this.onAdClose?.();
+              resolve(r);
+            };
+            const timeoutMs = ysdk.isMock ? 2000 : 15000;
+            tid = setTimeout(() => {
+              console.warn('[ad] shop rewarded timeout');
+              finish({ rewarded: false, timeout: true });
+            }, timeoutMs);
             ysdk.showRewarded({
               onOpen: () => {
                 adOpened = true;
                 this.onAdOpen?.();
               },
               onReward: () => { rewarded = true; },
-              onClose:  () => {
-                if (adOpened) this.onAdClose?.();
-                resolve(rewarded);
-              },
-              onError:  () => resolve(false),
+              onClose:  () => finish({ rewarded }),
+              onError:  () => finish({ rewarded: false, error: true }),
             });
           });
 
-          if (result) {
+          if (result.rewarded) {
             if (!Progress.purchases[cat]) Progress.purchases[cat] = [];
             Progress.purchases[cat].push(index);
             saveProgress();
@@ -2033,6 +2044,7 @@ _confirmBuy(root, key) {
             showMessage(t('shop.buy.adSuccess'), { title: t('shop.buy.adTitle') });
           } else {
             this._shopPendingFocus = null;
+            showMessage(t('shop.buy.adError'), { title: t('shop.buy.adTitle') });
           }
         },
         onCancel: () => { this._shopPendingFocus = null; }

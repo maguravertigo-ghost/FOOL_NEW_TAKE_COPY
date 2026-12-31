@@ -197,12 +197,10 @@ export class VKGamesSDK {
     }
     let unsubscribe = null;
     try {
+      // Check triggers background preloading; ShowNativeAds itself requests
+      // materials if they are not ready yet, so a false check must not block the ad.
       const ready = await this._checkNativeAds('reward');
-      if (!ready) {
-        console.info('[vk] no reward ad materials available');
-        onError?.(new Error('vk_reward_ads_not_ready'));
-        return;
-      }
+      console.info('[vk] reward ad preload ready:', ready);
       unsubscribe = this._subscribeShowStart(onOpen);
       const data = await this.sdk.send('VKWebAppShowNativeAds', { ad_format: 'reward' });
       // Reward is granted only after VK confirms the ad was shown.

@@ -300,11 +300,8 @@ async maybeShowAd() {
   const now = Date.now();
   if (now - this._lastAdAt < 180_000) return;
 
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    console.warn('[app] offline — interstitial skipped');
-    this._lastAdAt = now;
-    return;
-  }
+  // navigator.onLine is unreliable inside the VK Games iframe; let the ad SDK
+  // decide availability instead of blocking the show with a false negative.
 
   if (ysdk.isMock) {
     console.log('[app] mock mode — interstitial skipped (short delay)');
