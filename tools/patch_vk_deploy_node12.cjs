@@ -1,6 +1,6 @@
 // The VK deploy package declares support for Node >=8.10, but its current
 // release ships optional-chaining syntax that Node 12 (used on Windows 7) cannot parse.
-// Rewrite only the two known expressions before invoking the CLI.
+// Rewrite only the known optional/nullish-coalescing expressions before invoking the CLI.
 const fs = require('fs');
 const path = require('path');
 
@@ -14,6 +14,16 @@ const patches = [
     file: 'node_modules/https-proxy-agent/dist/index.js',
     from: 'opts?.headers ?? {}',
     to: '(opts && opts.headers) || {}',
+  },
+  {
+    file: 'node_modules/agent-base/dist/index.js',
+    from: 'this[INTERNAL].defaultPort ??',
+    to: 'this[INTERNAL].defaultPort != null ? this[INTERNAL].defaultPort :',
+  },
+  {
+    file: 'node_modules/agent-base/dist/index.js',
+    from: 'this[INTERNAL].protocol ??',
+    to: 'this[INTERNAL].protocol != null ? this[INTERNAL].protocol :',
   },
 ];
 
