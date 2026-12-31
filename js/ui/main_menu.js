@@ -54,10 +54,11 @@ const langFlagHTML = (code) => {
 };
 
 export class MainMenu {
-  constructor({ onStartGame, onAdOpen, onAdClose }) {
+  constructor({ onStartGame, onAdOpen, onAdClose, fade = null }) {
     this.onStartGame = onStartGame;
     this.onAdOpen = onAdOpen;
     this.onAdClose = onAdClose;
+    this.fade = fade;
     this._selectedStyle = { shirt: 0, design: 0, suits: 0, table: 0, decor: 0 };
 
     this.el = document.createElement('div');
@@ -818,6 +819,7 @@ _updateQuestBadge() {
     focusCurrent();
 
     window.addEventListener('keydown', (e) => {
+      if (document.body.classList.contains('game-in-ad')) { e.preventDefault(); return; }
       if (this.el.style.display === 'none') return;
 
       // === Модалки поверх оверлея (подтверждение покупки/квеста) ===
@@ -2002,7 +2004,8 @@ _confirmBuy(root, key) {
         title: t('shop.buy.adTitle'),
         onConfirm: async () => {
           const { ysdk } = await import('../sdk/vk_sdk.js');
-          
+          await this.fade?.toBlack(280);
+
           const result = await new Promise(resolve => {
             let rewarded = false;
             let errorCode = null;
@@ -2029,6 +2032,8 @@ _confirmBuy(root, key) {
               onError:  (err) => finish({ rewarded: false, errorCode: err?.code || null }),
             });
           });
+
+          await this.fade?.toClear(280);
 
           if (result.rewarded) {
             if (!Progress.purchases[cat]) Progress.purchases[cat] = [];

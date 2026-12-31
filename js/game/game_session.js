@@ -1383,6 +1383,7 @@ else                           this._jokerFrame('five');  // ничья
   this._gameOverHighlight = goHighlight;
 
   this._gameOverKeyHandler = (e) => {
+    if (document.body.classList.contains('game-in-ad')) { e.preventDefault(); return; }
     if (e.repeat) return;
     if (!document.getElementById('game-over')) {
       window.removeEventListener('keydown', this._gameOverKeyHandler);
@@ -1513,8 +1514,8 @@ el.querySelector('[data-action="ad"]').addEventListener('click', async () => {
     });
   });
 
-  // Всегда снимаем затемнение — независимо от результата
-  this.app.fade.toClear(280);
+  // Всегда снимаем затемнение — независимо от результата — и только потом показываем сообщение
+  await this.app.fade.toClear(280);
 
   if (result.rewarded) {
     addStylePoints(500);

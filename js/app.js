@@ -86,7 +86,7 @@ class App {
 
     this.capture.onKey((k) => {
       if (!this._sessionReady || !this.session) return;
-      if (this._paused) return;
+      if (this._inAd || this._paused) return;
       // Модальные слои поверх сцены перехватывают ввод сами
       if (document.getElementById('game-over')) return;
       if (document.querySelector('.msg-overlay')) return;
@@ -108,6 +108,7 @@ class App {
 
     // Escape / BrowserBack / Backspace: закрыть оверлей / пауза. Требование 1.6.3.3
     window.addEventListener('keydown', (e) => {
+      if (this._inAd) { e.preventDefault(); return; }
       if (e.key !== 'Escape' && e.key !== 'BrowserBack' && e.key !== 'Backspace') return;
       if (e.repeat) return;
       
@@ -184,6 +185,7 @@ class App {
       onStartGame: (mode) => this._startGameFromMenu(mode),
       onAdOpen: () => this.pauseForAd(),
       onAdClose: () => this.resumeFromAd(),
+      fade: this.fade,
     });
 
     this.pauseOverlay = new PauseOverlay({
@@ -300,7 +302,9 @@ class App {
    * ================================================================ */
 
   pauseForAd() {
-	this._inAd = true;
+    if (this._inAd) return;
+    this._inAd = true;
+    document.body.classList.add('game-in-ad');
     setAchievementTimerState({ paused: true });
     audio.pauseAllSfx();
     audio.pauseMusic();
@@ -310,7 +314,9 @@ class App {
   }
 
   resumeFromAd() {
-	this._inAd = false;
+    if (!this._inAd) return;
+    this._inAd = false;
+    document.body.classList.remove('game-in-ad');
     setAchievementTimerState({ paused: false });
     if (this.interp) this.interp.resume();
     audio.resumeAllSfx();

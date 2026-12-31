@@ -9,6 +9,14 @@
   pointer-events: none;
 }
 
+/* Пока идёт реклама: никаких действий в игре под затемнением */
+body.game-in-ad #main-menu,
+body.game-in-ad #pause-overlay,
+body.game-in-ad #game-over,
+body.game-in-ad #dev-tools {
+  pointer-events: none !important;
+}
+
 /* ==================================================================
    ГЛАВНОЕ МЕНЮ
    ================================================================== */
