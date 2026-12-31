@@ -26,6 +26,12 @@ export class VKGamesSDK {
 
   async init() {
     this._fallbackLang = (navigator.language || 'ru').slice(0, 2).toLowerCase();
+    const host = location.hostname;
+    const isLocalDevelopment = host === 'localhost' || host === '127.0.0.1' || host === '' || host.endsWith('.local');
+    if (isLocalDevelopment) {
+      console.info('[vk] local development host; skipping Bridge handshake');
+      return false;
+    }
     const bridge = window.vkBridge;
     if (!bridge || typeof bridge.send !== 'function') {
       console.info('[vk] Bridge unavailable; local stub mode');
