@@ -168,7 +168,7 @@ export const EN = {
   'game.over.adNoConnTitle': 'Connection lost',
   'game.over.adNoNet':    'No internet connection.<br><br>Connect to the internet and try again.',
   'game.over.adTimeout':  'Connection lost.<br><br>Connect to the internet and restart the game.',
-  'game.over.adError':    'Ad is not available.<br><br>Check your internet connection.',
+  'game.over.adError':    'Ad is not available right now.<br><br>Please try again later.',
   'game.over.replay':     'PLAY AGAIN',
   'game.over.menu':       'EXIT TO MENU',
 

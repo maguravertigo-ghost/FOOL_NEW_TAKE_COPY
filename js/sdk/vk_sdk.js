@@ -4,6 +4,12 @@
  * - outside VK, platform calls are safe local stubs and progress stays local.
  * The legacy Yandex adapter is intentionally not imported by the VK build.
  */
+function describeVkError(error) {
+  if (!error) return 'unknown';
+  if (typeof error === 'string') return error;
+  return error.error_msg || error.error_type || error.message || JSON.stringify(error);
+}
+
 export class VKGamesSDK {
   constructor() {
     this.sdk = null;
@@ -72,7 +78,7 @@ export class VKGamesSDK {
       const data = await this.sdk.send('VKWebAppCheckNativeAds', { ad_format });
       return data?.result === true;
     } catch (error) {
-      console.info('[vk] ad check unavailable', ad_format, error?.message || error);
+      console.info('[vk] ad check unavailable', ad_format, describeVkError(error));
       return false;
     }
   }
@@ -174,7 +180,7 @@ export class VKGamesSDK {
         onClose?.(false);
       }
     } catch (error) {
-      console.warn('[vk] interstitial ad failed', error?.message || error);
+      console.warn('[vk] interstitial ad failed', describeVkError(error));
       onError?.(error);
       onClose?.(false);
     } finally {
@@ -211,7 +217,7 @@ export class VKGamesSDK {
         onError?.(new Error('vk_reward_ad_not_shown'));
       }
     } catch (error) {
-      console.warn('[vk] rewarded ad failed', error?.message || error);
+      console.warn('[vk] rewarded ad failed', describeVkError(error));
       onError?.(error);
     } finally {
       unsubscribe?.();

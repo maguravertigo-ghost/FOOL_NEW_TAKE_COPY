@@ -57,6 +57,15 @@ try {
     path.join(output, 'js/audio/audio_engine.js'),
   );
 
+  // The bundled VK Bridge references a source map that is not published;
+  // drop the directive so DevTools does not log a 403 for it.
+  const bridgeFile = path.join(output, 'vendor/vk-bridge.browser.min.js');
+  if (fs.existsSync(bridgeFile)) {
+    const bridgeSource = fs.readFileSync(bridgeFile, 'utf8')
+      .replace(/\n\/\/# sourceMappingURL=browser\.min\.js\.map\s*$/, '\n');
+    fs.writeFileSync(bridgeFile, bridgeSource);
+  }
+
   const forbidden = [];
   findMedia(output, forbidden);
   if (forbidden.length) throw new Error(`VK build contains forbidden media: ${forbidden.join(', ')}`);

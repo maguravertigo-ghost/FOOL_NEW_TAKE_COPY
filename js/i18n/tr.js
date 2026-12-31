@@ -176,7 +176,7 @@ export const TR = {
   'game.over.adNoConnTitle': 'Bağlantı kesildi',
   'game.over.adNoNet':    'İnternet bağlantısı yok.<br><br>İnternete bağlanın ve tekrar deneyin.',
   'game.over.adTimeout':  'Bağlantı kesildi.<br><br>İnternete bağlanın ve oyunu yeniden başlatın.',
-  'game.over.adError':    'Reklam kullanılamıyor.<br><br>İnternet bağlantınızı kontrol edin.',
+  'game.over.adError':    'Reklam şu anda kullanılamıyor.<br><br>Lütfen daha sonra tekrar deneyin.',
   'game.over.replay':     'TEKRAR OYNA',
   'game.over.menu':       'MENÜYE ÇIK',
 
