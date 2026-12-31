@@ -25,6 +25,11 @@ const patches = [
     from: 'this[INTERNAL].protocol ??',
     to: 'this[INTERNAL].protocol != null ? this[INTERNAL].protocol :',
   },
+  {
+    file: 'node_modules/@vkontakte/vk-miniapps-deploy/index.js',
+    from: 'throw new Error(`HTTP ${response.status}: ${response.statusText}`);',
+    to: "throw new Error('HTTP ' + response.status + ': ' + response.statusText + (response.status === 401 ? ' - ' + await response.clone().text() : ''));",
+  },
 ];
 
 for (const patch of patches) {
@@ -34,12 +39,12 @@ for (const patch of patches) {
     process.exit(1);
   }
   const source = fs.readFileSync(filename, 'utf8');
-  if (source.includes(patch.to)) continue;
   if (!source.includes(patch.from)) {
+    if (source.includes(patch.to)) continue;
     console.error(`[vk-deploy-compat] Dependency changed; refusing unknown patch: ${patch.file}`);
     process.exit(1);
   }
-  fs.writeFileSync(filename, source.replace(patch.from, patch.to), 'utf8');
+  fs.writeFileSync(filename, source.split(patch.from).join(patch.to), 'utf8');
 }
 
 console.log('[vk-deploy-compat] Applied Node 12 syntax compatibility patch.');
