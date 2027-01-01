@@ -353,10 +353,21 @@ export class AI {
     const pool = nonT.length ? nonT : hand;
 
     if (this.level === 1) {
-      const sorted = pool.slice().sort((a, b) => this.rank(a) - this.rank(b));
-      // Novice usually leads low, but sometimes spends a less suitable card.
-      const card = Math.random() < NOVICE_PLAY_RATES.wasteLead
-        ? pool[Math.floor(Math.random() * pool.length)] : sorted[0];
+      // Automaton-like novice: lead the lowest card, or start an attack with
+      // a pair/triplet/quad when one is in hand. It does not hoard trumps and
+      // may open with a trump; wasteLead adds simple unpredictable mistakes.
+      if (Math.random() < NOVICE_PLAY_RATES.wasteLead) {
+        return { type: 'attack', card: hand[Math.floor(Math.random() * hand.length)] };
+      }
+      const groups = new Map();
+      for (const card of hand) groups.set(card.data.rank, (groups.get(card.data.rank) || 0) + 1);
+      const pairRank = [...groups.entries()]
+        .filter(([, count]) => count >= 2)
+        .sort(([a], [b]) => RANK_VALUE[a] - RANK_VALUE[b])[0]?.[0];
+      const candidates = pairRank
+        ? hand.filter(item => item.data.rank === pairRank)
+        : hand;
+      const card = candidates.slice().sort((a, b) => this.rank(a) - this.rank(b))[0];
       return { type: 'attack', card };
     }
 
@@ -461,9 +472,10 @@ export class AI {
     const nonT = cands.filter(c => !this.isTrump(c));
 
     if (this.level === 1) {
-      if (!nonT.length) return { type: 'pass' };
+      // Novice throws in any matching card, trumps included.
       if (Math.random() > NOVICE_PLAY_RATES.throwIn) return { type: 'pass' };
-      return { type: 'attack', card: nonT[0], dump: false };
+      const card = cands.slice().sort((a, b) => this.rank(a) - this.rank(b))[0];
+      return { type: 'attack', card, dump: false };
     }
 
     let pool;
@@ -531,10 +543,9 @@ export class AI {
     if (r.table.length >= limit) return { type: 'done' };
 
     if (this.level === 1) {
-      const nonT = cands.filter(c => !this.isTrump(c));
-      if (!nonT.length) return { type: 'done' };
-      nonT.sort((a, b) => this.attackValue(a) - this.attackValue(b));
-      return { type: 'attack', card: nonT[0], dump: true };
+      // Novice dumps any matching card, trumps included.
+      const card = cands.slice().sort((a, b) => this.rank(a) - this.rank(b))[0];
+      return { type: 'attack', card, dump: true };
     }
 
     const nonT = cands.filter(c => !this.isTrump(c));
@@ -571,15 +582,38 @@ export class AI {
     const unbeaten = r.table.filter(p => p.atk && !p.def);
     if (!unbeaten.length) return { type: 'take' };
 
-    if (this.level === 1) {
+    if (this.level === 1 && this.s.translateMode && !r.anyBeaten) {
+      // In transfer mode the novice always translates when legal,
+      // including with a trump — otherwise the mode would make no sense.
       const atk = unbeaten[0].atk;
-      const cands = this.hand.filter(c => canBeat(c, atk, this.trump));
-      if (!cands.length) return { type: 'take' };
+      const translators = this.hand.filter(c => canTranslate(c, atk, false, {
+        unbeatenCount: unbeaten.length,
+        opponentHandSize: this.playerHandSize,
+      }));
+      if (translators.length) {
+        translators.sort((a, b) => this.attackValue(a) - this.attackValue(b));
+        return { type: 'translate', card: translators[0] };
+      }
+    }
+
+    if (this.level === 1) {
       // Beginners often miss a legal defense even when it is affordable.
-      // Novice never translates and does not plan multi-card defenses.
       if (this.deckLeft > 0 && Math.random() < NOVICE_PLAY_RATES.missDefense) return { type: 'take' };
-      const pairIdx = r.table.findIndex(p => p.atk === atk);
-      return { type: 'defense', card: cands[0], pairIdx };
+      // Simple greedy automaton: cover every card on the table with the
+      // cheapest available beater; no long-range defense planning.
+      const hand = this.hand.slice();
+      const plan = [];
+      for (const pair of unbeaten) {
+        const beaters = hand.filter(c => canBeat(c, pair.atk, this.trump))
+          .sort((a, b) => this.attackValue(a) - this.attackValue(b));
+        if (!beaters.length) return { type: 'take' };
+        const pick = beaters[0];
+        hand.splice(hand.indexOf(pick), 1);
+        plan.push({ atk: pair.atk, def: pick });
+      }
+      const first = plan[0];
+      const pairIdx = r.table.findIndex(p => p.atk === first.atk);
+      return { type: 'defense', card: first.def, pairIdx };
     }
 
     // === ПЕРЕВОД ===
