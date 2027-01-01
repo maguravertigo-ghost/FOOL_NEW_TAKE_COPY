@@ -179,6 +179,9 @@ export const TR = {
   'game.over.adError':    'Reklam şu anda kullanılamıyor.<br><br>Lütfen daha sonra tekrar deneyin.',
   'game.over.adInterrupted': 'Ödül alınmadı.<br><br>500 stil puanı için reklamı sonuna kadar izleyin.',
   'game.over.adBlocked':  'Ödül alınmadı.<br><br>Reklam kullanılamıyor — tarayıcıdaki reklam engelleyicisi bunu engelliyor olabilir. Kapatıp tekrar deneyin.',
+  'afk.offerTitle':       'Reklamla mola',
+  'afk.offerText':        'İki dakikadır hareketsizsiniz. Reklam izleyip <b>+500 stil puanı</b> kazanmak ister misiniz?',
+  'afk.rewardDone':       '✓ +500 stil puanı alındı!',
   'game.over.replay':     'TEKRAR OYNA',
   'game.over.menu':       'MENÜYE ÇIK',
 

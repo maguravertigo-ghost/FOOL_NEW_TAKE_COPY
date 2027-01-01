@@ -221,19 +221,22 @@ export class VKGamesSDK {
       });
       showStartAt = Date.now();
       const data = await this.sdk.send('VKWebAppShowNativeAds', { ad_format: 'reward' });
+      const elapsedMs = Date.now() - showStartAt;
       // Reward is granted only after VK confirms the ad was shown.
       if (data?.result === true) {
+        console.info('[vk] reward ad completed', { elapsedMs, showStarted });
         onReward?.();
       } else {
-        const code = showStarted || Date.now() - showStartAt >= 2500
+        const code = showStarted || elapsedMs >= 2500
           ? 'reward_interrupted' : 'reward_unavailable';
-        console.info('[vk] reward ad not shown', code);
+        console.info('[vk] reward ad not shown', code, { elapsedMs, showStarted, data });
         onError?.(rewardError(code, describeVkError(data)));
       }
     } catch (error) {
-      const code = showStarted || (showStartAt && Date.now() - showStartAt >= 2500)
+      const elapsedMs = showStartAt ? Date.now() - showStartAt : 0;
+      const code = showStarted || elapsedMs >= 2500
         ? 'reward_interrupted' : 'reward_unavailable';
-      console.warn('[vk] rewarded ad failed', code, describeVkError(error));
+      console.warn('[vk] rewarded ad failed', code, { elapsedMs, showStarted, error: describeVkError(error) });
       onError?.(rewardError(code, describeVkError(error)));
     } finally {
       unsubscribe?.();

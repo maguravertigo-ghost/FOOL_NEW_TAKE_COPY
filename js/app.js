@@ -193,6 +193,8 @@ class App {
       onExit:   () => this._exitToMenu(),
     });
 
+    this._setupIdleAdOffer();
+
     // Платформа сообщает: пора на паузу / можно продолжить
     ysdk.on('game_api_pause', () => {
       if (this._paused || !this.session || this._inAd) return;
@@ -300,6 +302,87 @@ class App {
   /* ================================================================
    *  Реклама — пауза/резюм
    * ================================================================ */
+
+  /* ================================================================
+   *  АФК: предложение рекламы за очки после 2 минут бездействия
+   * ================================================================ */
+  _setupIdleAdOffer() {
+    const IDLE_MS = 120_000;
+    const COOLDOWN_MS = 600_000;
+    this._lastInputAt = Date.now();
+    this._lastAfkAdAt = 0;
+
+    for (const evt of ['pointerdown', 'keydown', 'touchstart', 'wheel']) {
+      window.addEventListener(evt, () => { this._lastInputAt = Date.now(); },
+        { passive: true, capture: true });
+    }
+
+    setInterval(() => {
+      const now = Date.now();
+      if (now - this._lastInputAt < IDLE_MS) return;
+      if (now - this._lastAfkAdAt < COOLDOWN_MS) return;
+      if (this._inAd || this._paused || this._transitioning) return;
+      if (document.hidden || (typeof document.hasFocus === 'function' && !document.hasFocus())) return;
+      if (document.getElementById('game-over') ||
+          document.querySelector('.msg-overlay') ||
+          document.querySelector('.tutorial-overlay') ||
+          document.querySelector('.loading-overlay') ||
+          document.getElementById('pause-overlay')?.style.display === 'flex') return;
+
+      this._lastAfkAdAt = now;
+      this._lastInputAt = now;
+      showConfirm(t('afk.offerText'), {
+        title: t('afk.offerTitle'),
+        onConfirm: () => this._watchAfkAd(),
+        onCancel: () => { this._lastInputAt = Date.now(); },
+      });
+    }, 5000);
+  }
+
+  async _watchAfkAd() {
+    if (this._inAd) return;
+    this._lastAfkAdAt = Date.now();
+    this._lastInputAt = Date.now();
+    await this.fade.toBlack(280);
+    const { ysdk } = await import('./sdk/vk_sdk.js');
+
+    const result = await new Promise(resolve => {
+      let rewarded = false;
+      let errorCode = null;
+      let done = false;
+      let tid;
+      const finish = (r) => {
+        if (done) return;
+        done = true;
+        clearTimeout(tid);
+        this.resumeFromAd();
+        resolve(r);
+      };
+      const timeoutMs = ysdk.isMock ? 1500 : 60000;
+      tid = setTimeout(() => {
+        console.warn('[ad] afk rewarded timeout');
+        finish({ timeout: true, errorCode: 'reward_interrupted' });
+      }, timeoutMs);
+      this.pauseForAd();
+      ysdk.showRewarded({
+        onOpen: () => {},
+        onReward: () => { rewarded = true; },
+        onClose: () => finish({ rewarded, errorCode }),
+        onError: (err) => finish({ error: true, errorCode: err?.code || null }),
+      });
+    });
+
+    await this.fade.toClear(280);
+    if (result.rewarded) {
+      addStylePoints(500);
+      this.menu?._refreshStats();
+      showMessage(t('afk.rewardDone'), { title: t('afk.offerTitle') });
+    } else if (result.timeout || result.errorCode === 'reward_interrupted') {
+      showMessage(t('game.over.adInterrupted'), { title: t('game.over.adTitle') });
+    } else if (result.error) {
+      showMessage(t('game.over.adBlocked'), { title: t('game.over.adTitle') });
+    }
+  }
 
   pauseForAd() {
     if (this._inAd) return;

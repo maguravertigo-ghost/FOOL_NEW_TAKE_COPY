@@ -2018,7 +2018,7 @@ _confirmBuy(root, key) {
               this.onAdClose?.();
               resolve(r);
             };
-            const timeoutMs = ysdk.isMock ? 2000 : 15000;
+            const timeoutMs = ysdk.isMock ? 2000 : 60000;
             tid = setTimeout(() => {
               console.warn('[ad] shop rewarded timeout');
               finish({ rewarded: false, errorCode: 'reward_interrupted' });

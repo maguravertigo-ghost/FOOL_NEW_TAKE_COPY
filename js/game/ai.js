@@ -3,6 +3,14 @@ import { canBeat, canTranslate, canAddToTable, tableRanks } from './rules.js';
 import { OpponentModel } from './opponent_model.js';
 import { estimateRefillResources } from './ai_planner.js';
 
+// Deliberate, bounded imperfection for Level 1 (Novice) only.
+// Normal (2) and Expert (3) are unaffected.
+const NOVICE_PLAY_RATES = Object.freeze({
+  missDefense: 0.68,
+  wasteLead: 0.28,
+  throwIn: 0.4,
+});
+
 export class AI {
   constructor(session, { level = 2 } = {}) {
     this.s = session;
@@ -345,16 +353,10 @@ export class AI {
     const pool = nonT.length ? nonT : hand;
 
     if (this.level === 1) {
-      // Novice follows a readable, hand-only rule: lead the lowest available
-      // card, or a matching pair when one is already visible in its hand.
-      const pairs = new Map();
-      for (const card of pool) pairs.set(card.data.rank, (pairs.get(card.data.rank) || 0) + 1);
-      const pairRank = [...pairs.entries()]
-        .filter(([, count]) => count >= 2)
-        .sort(([a], [b]) => RANK_VALUE[a] - RANK_VALUE[b])[0]?.[0];
-      const card = pairRank
-        ? pool.filter(item => item.data.rank === pairRank).sort((a, b) => this.rank(a) - this.rank(b))[0]
-        : pool.slice().sort((a, b) => this.rank(a) - this.rank(b))[0];
+      const sorted = pool.slice().sort((a, b) => this.rank(a) - this.rank(b));
+      // Novice usually leads low, but sometimes spends a less suitable card.
+      const card = Math.random() < NOVICE_PLAY_RATES.wasteLead
+        ? pool[Math.floor(Math.random() * pool.length)] : sorted[0];
       return { type: 'attack', card };
     }
 
@@ -460,6 +462,7 @@ export class AI {
 
     if (this.level === 1) {
       if (!nonT.length) return { type: 'pass' };
+      if (Math.random() > NOVICE_PLAY_RATES.throwIn) return { type: 'pass' };
       return { type: 'attack', card: nonT[0], dump: false };
     }
 
@@ -568,27 +571,13 @@ export class AI {
     const unbeaten = r.table.filter(p => p.atk && !p.def);
     if (!unbeaten.length) return { type: 'take' };
 
-    if (this.level === 1 && this.s.translateMode && !r.anyBeaten) {
-      const atk = unbeaten[0].atk;
-      const translators = this.hand.filter(c => canTranslate(c, atk, false, {
-        unbeatenCount: unbeaten.length,
-        opponentHandSize: this.playerHandSize,
-      }));
-      if (translators.length) {
-        // A novice recognizes the immediate legal option, but does not weigh
-        // what the transfer might cost several turns later.
-        const card = translators.find(item => !this.isTrump(item)) || translators[0];
-        return { type: 'translate', card };
-      }
-    }
-
     if (this.level === 1) {
       const atk = unbeaten[0].atk;
       const cands = this.hand.filter(c => canBeat(c, atk, this.trump));
       if (!cands.length) return { type: 'take' };
-      // Basic machine-like rule: cover with the lowest card that works; no
-      // probabilistic blunders and no long-range resource plan.
-      cands.sort((a, b) => this.attackValue(a) - this.attackValue(b));
+      // Beginners often miss a legal defense even when it is affordable.
+      // Novice never translates and does not plan multi-card defenses.
+      if (this.deckLeft > 0 && Math.random() < NOVICE_PLAY_RATES.missDefense) return { type: 'take' };
       const pairIdx = r.table.findIndex(p => p.atk === atk);
       return { type: 'defense', card: cands[0], pairIdx };
     }

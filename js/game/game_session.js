@@ -1499,7 +1499,8 @@ el.querySelector('[data-action="ad"]').addEventListener('click', async () => {
       this.app.resumeFromAd();
       finishResult(r);
     };
-    const timeoutMs = ysdk.isMock ? 1500 : 15000;
+    // Long rewarded creatives can run ~30-45s; outer timeout must exceed VK Bridge's.
+    const timeoutMs = ysdk.isMock ? 1500 : 60000;
     tid = setTimeout(() => {
       console.warn('[ad] timeout — forcing close');
       finish({ timeout: true });

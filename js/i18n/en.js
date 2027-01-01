@@ -171,6 +171,9 @@ export const EN = {
   'game.over.adError':    'Ad is not available right now.<br><br>Please try again later.',
   'game.over.adInterrupted': 'Reward not received.<br><br>Watch the ad to the end to get 500 style points.',
   'game.over.adBlocked':  'Reward not received.<br><br>The ad is unavailable — an ad blocker may be blocking it. Disable it and try again.',
+  'afk.offerTitle':       'Break with an ad',
+  'afk.offerText':        'You have been idle for two minutes. Watch an ad and get <b>+500 style points</b>?',
+  'afk.rewardDone':       '✓ +500 style points received!',
   'game.over.replay':     'PLAY AGAIN',
   'game.over.menu':       'EXIT TO MENU',
 
