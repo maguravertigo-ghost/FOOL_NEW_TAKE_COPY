@@ -22,3 +22,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: server
+          # Версия, на которой каркас проверен локально (Miniflare);
+          # дефолт action ставит 3.x, который не справился с деплоем.
+          wranglerVersion: '4.177.0'
+          command: deploy
