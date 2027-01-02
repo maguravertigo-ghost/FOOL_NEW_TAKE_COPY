@@ -2226,10 +2226,10 @@ onResume() {
     if (!action) return;
     this._recordDevMove('decision', 'cpu', action.card || null, {
       decision: action.type,
-      tactic: this.ai.level >= 3 ? this.ai._expertTactic() : null,
-      estimatedPlayerCanBeat: action.card ? this.ai._opponentCanBeatProbability(action.card) : null,
-      estimatedPlayerCanTranslate: action.card ? this.ai._opponentCanTranslateProbability(action.card) : null,
-      resourceCost: action.card ? this.ai._cardResourceCost(action.card) : null,
+      tactic: this.ai.level >= 3 ? (this.ai._expertTactic?.() ?? null) : null,
+      estimatedPlayerCanBeat: action.card ? (this.ai._opponentCanBeatProbability?.(action.card) ?? null) : null,
+      estimatedPlayerCanTranslate: action.card ? (this.ai._opponentCanTranslateProbability?.(action.card) ?? null) : null,
+      resourceCost: action.card ? (this.ai._cardResourceCost?.(action.card) ?? null) : null,
     });
 
 switch (action.type) {
