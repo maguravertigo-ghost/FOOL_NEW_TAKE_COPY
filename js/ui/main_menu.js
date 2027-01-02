@@ -176,26 +176,29 @@ export class MainMenu {
     }
     const fsBtn = this.el.querySelector('[data-fs-toggle]');
     if (fsBtn) {
-      // Иконка (SVG), вписываем 64%×64% — как кнопка паузы в матче
+      // Иконка + текстовая подпись, как у остальных боковых кнопок:
+      // подпись показывает, что будет при нажатии («На весь экран» / «В окно»)
       const fsImg = document.createElement('img');
       fsImg.src = ASSETS.fullscreenIcon;
       fsImg.alt = '';
       fsImg.draggable = false;
       fsImg.style.cssText =
-        'display:block;width:64%;height:64%;object-fit:contain;pointer-events:none;';
+        'display:block;height:1.15em;width:auto;object-fit:contain;pointer-events:none;';
       fsImg.onerror = () => {
-        // Фолбэк — если иконка не загрузилась
+        // Фолбэк — если иконка не загрузилась, остаётся текстовая подпись
         fsImg.remove();
-        fsBtn.textContent = '⛶';
-        fsBtn.style.fontSize = 'calc(22px * var(--ui))';
       };
       fsBtn.appendChild(fsImg);
+      const fsLabel = document.createElement('span');
+      fsLabel.className = 'mm-corner--fs__label';
+      fsBtn.appendChild(fsLabel);
 
       const updateIcon = () => {
         const on = document.fullscreenElement ||
                    ysdk.getFullscreenStatus() === 'on';
-        // textContent НЕ трогаем — иконка уже в кнопке
-        fsBtn.setAttribute('title', on ? t('fullscreen.exit') : t('fullscreen.enter'));
+        const label = on ? t('fullscreen.exit') : t('fullscreen.enter');
+        fsLabel.textContent = label;
+        fsBtn.setAttribute('title', label);
         fsBtn.dataset.state = on ? 'on' : 'off';
       };
       updateIcon();
@@ -403,7 +406,7 @@ _layoutAll() {
     // размер/позиция — как у правых кнопок (это сделает visibleSideR-блок ниже)
   }
 
-  // --- Кнопка "На весь экран" — под блоком статистики, слева ---
+  // --- Кнопка "На весь экран" / "В окно" — под блоком статистики, слева ---
   if (this.refs.fsBtn) {
     const st = H.rectStats();
     const fsz = H.s(H.isMobile ? 64 : 56);
@@ -412,10 +415,12 @@ _layoutAll() {
       position: 'absolute',
       left:  st.left + 'px',
       top:   (st.top + st.height + gap) + 'px',
-      width:  fsz + 'px',
+      width:  'auto',
       height: fsz + 'px',
-      padding: '0',
+      fontSize: H.s(H.isMobile ? 26 : 17) + 'px',
+      padding: `${H.s(10)}px ${H.s(14)}px`,
       boxSizing: 'border-box',
+      whiteSpace: 'nowrap',
     });
   }
 

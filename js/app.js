@@ -304,7 +304,9 @@ class App {
    * ================================================================ */
 
   /* ================================================================
-   *  АФК: предложение рекламы за очки после 2 минут бездействия
+   *  АФК: короткая реклама-пауза после 2 минут бездействия.
+   *  Окна с предложением нет и награды нет — просто интерстишл,
+   *  который игрок закрывает сам. Очки стиля даются только за матчи.
    * ================================================================ */
   _setupIdleAdOffer() {
     const IDLE_MS = 120_000;
@@ -331,57 +333,42 @@ class App {
 
       this._lastAfkAdAt = now;
       this._lastInputAt = now;
-      showConfirm(t('afk.offerText'), {
-        title: t('afk.offerTitle'),
-        onConfirm: () => this._watchAfkAd(),
-        onCancel: () => { this._lastInputAt = Date.now(); },
-      });
+      this._showAfkAd();
     }, 5000);
   }
 
-  async _watchAfkAd() {
+  // Короткий интерстишл без награды: игрок сам закрывает его на крестик.
+  async _showAfkAd() {
     if (this._inAd) return;
     this._lastAfkAdAt = Date.now();
     this._lastInputAt = Date.now();
+    this._lastAdAt = Date.now(); // чтобы maybeShowAd не показал ещё один ролик сразу после матча
     await this.fade.toBlack(280);
     const { ysdk } = await import('./sdk/vk_sdk.js');
 
-    const result = await new Promise(resolve => {
-      let rewarded = false;
-      let errorCode = null;
+    await new Promise(resolve => {
       let done = false;
       let tid;
-      const finish = (r) => {
+      const finish = () => {
         if (done) return;
         done = true;
         clearTimeout(tid);
         this.resumeFromAd();
-        resolve(r);
+        resolve();
       };
-      const timeoutMs = ysdk.isMock ? 1500 : 60000;
       tid = setTimeout(() => {
-        console.warn('[ad] afk rewarded timeout');
-        finish({ timeout: true, errorCode: 'reward_interrupted' });
-      }, timeoutMs);
+        console.warn('[ad] afk interstitial timeout');
+        finish();
+      }, 15000);
       this.pauseForAd();
-      ysdk.showRewarded({
+      ysdk.showInterstitial({
         onOpen: () => {},
-        onReward: () => { rewarded = true; },
-        onClose: () => finish({ rewarded, errorCode }),
-        onError: (err) => finish({ error: true, errorCode: err?.code || null }),
+        onClose: () => finish(),
+        onError: () => finish(),
       });
     });
 
     await this.fade.toClear(280);
-    if (result.rewarded) {
-      addStylePoints(500);
-      this.menu?._refreshStats();
-      showMessage(t('afk.rewardDone'), { title: t('afk.offerTitle') });
-    } else if (result.timeout || result.errorCode === 'reward_interrupted') {
-      showMessage(t('game.over.adInterrupted'), { title: t('game.over.adTitle') });
-    } else if (result.error) {
-      showMessage(t('game.over.adBlocked'), { title: t('game.over.adTitle') });
-    }
   }
 
   pauseForAd() {

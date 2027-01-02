@@ -289,22 +289,25 @@ body.is-mobile .pause-volume__label {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0;
+  gap: calc(8px * var(--ui));
+  padding: calc(10px * var(--ui)) calc(14px * var(--ui));
   margin: 0;
-  font-size: 0;
   line-height: 1;
   overflow: hidden;
 }
 .mm-corner--fs > img {
   display: block;
-  width: 64%;
-  height: 64%;
+  height: 1.15em;
+  width: auto;
   object-fit: contain;
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
   /* Лёгкая тень, чтобы белая иконка не сливалась */
   filter: drop-shadow(0 1px 2px rgba(0,0,0,0.6));
+}
+.mm-corner--fs__label {
+  pointer-events: none;
 }
 .mm-corner--fs[data-state="on"] {
   background: rgba(76,175,80,0.5);
