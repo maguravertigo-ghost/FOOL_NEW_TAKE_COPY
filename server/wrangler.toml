@@ -1,0 +1,15 @@
+# fool-online — бесплатный игровой сервер на Cloudflare Workers.
+# Один Durable Object = одна комната 1 на 1 (код комнаты из ?room=CODE).
+name = "fool-online"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[durable_objects]
+bindings = [
+  { name = "ROOMS", class_name = "Room" },
+]
+
+# На бесплатном плане доступны только SQLite-backed Durable Objects.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

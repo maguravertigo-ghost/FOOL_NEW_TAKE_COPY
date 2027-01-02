@@ -55,3 +55,15 @@ export const SUIT_VALUE = (() => {
  * ================================================================== */
 export const DEV_MODE = new URLSearchParams(location.search).has('dev')
   || location.pathname.replace(/\/+$/, '').endsWith('/dev');
+
+/* ==================================================================
+ * Онлайн: бесплатный сервер на Cloudflare Workers + Durable Objects
+ * (папка server/ в репозитории). Комната: /ws?room=CODE.
+ * Фаза 1 — только соединение; игровой протокол собирается в фазе 2.
+ * ================================================================== */
+export const ONLINE_WS_BASE = 'wss://fool-online.maguravertigo.workers.dev/ws';
+
+export function onlineWsUrl(room) {
+  const code = encodeURIComponent(String(room || '').toUpperCase());
+  return `${ONLINE_WS_BASE}?room=${code}`;
+}

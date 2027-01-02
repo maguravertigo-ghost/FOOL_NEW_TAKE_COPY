@@ -1,0 +1,16 @@
+{
+  "name": "fool-online-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Free Cloudflare Workers + Durable Objects server for Fool by Joker online rooms (connection layer, phase 1).",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8787",
+    "deploy": "wrangler deploy",
+    "test": "node test/connect-test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0",
+    "ws": "^8.17.0"
+  }
+}
