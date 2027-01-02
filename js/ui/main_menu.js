@@ -69,11 +69,16 @@ export class MainMenu {
 	<!-- ЛЕВЫЙ ВЕРХ: статистика -->
 <div class="mm-top-left">
   <div class="mm-stat-block">
+    <div class="mm-profile" data-profile>
+      <span class="mm-profile__avatar" data-profile-avatar><span class="mm-profile__initials" data-profile-initials>?</span></span>
+      <span class="mm-profile__name" data-profile-name>${t('menu.player')}</span>
+    </div>
     <div class="mm-stat-row" data-stat="games"><span>${t('menu.games')}</span><b>${Progress.stats.games}</b></div>
     <div class="mm-stat-row" data-stat="wins"><span>${t('menu.wins')}</span><b>${Progress.stats.wins}</b></div>
     <div class="mm-stat-row" data-stat="losses"><span>${t('menu.losses')}</span><b>${Progress.stats.losses}</b></div>
     <div class="mm-stat-row" data-stat="draws"><span>${t('menu.draws')}</span><b>${Progress.stats.draws}</b></div>
     <div class="mm-stat-row" data-stat="bestWinStreak"><span>${t('menu.winStreak')}</span><b>${Progress.stats.bestWinStreak || 0}</b></div>
+    <button type="button" class="mm-share-btn" data-share>${t('menu.share')}</button>
   </div>
 </div>
 
@@ -247,6 +252,33 @@ if (isIOS) {
       document.addEventListener('fullscreenchange', updateIcon);
       document.addEventListener('webkitfullscreenchange', updateIcon);
     }
+
+    // --- Поделиться: нативное приглашение друзей попробовать игру ---
+    const shareBtn = this.el.querySelector('[data-share]');
+    if (shareBtn) {
+      shareBtn.addEventListener('click', async () => {
+        if (this._activeOverlay) return;
+        audio.playSfx('tap');
+        if (!ysdk.sdk) {
+          showMessage(t('share.unavailable'), { title: t('menu.share') });
+          return;
+        }
+        const res = await ysdk.showInviteBox({
+          message: t('share.inviteMessage'),
+          requestKey: 'menu-share',
+        });
+        if (res?.success) {
+          showMessage(t('share.sent'), { title: t('menu.share') });
+        } else if (res?.error) {
+          // Отмена нативного диалога или сбой платформы — без лишних окон
+          console.info('[ui] invite cancelled/failed', res.error?.error_msg || res.error);
+        }
+      });
+    }
+
+    // --- Профиль игрока: аватар + имя (подгружается асинхронно) ---
+    this._updateProfile(ysdk.player);
+    if (!ysdk.player) this._loadProfile();
 
     this._overlays = { about: null, shop: null, settings: null, style: null, quest: null, help: null, lang: null };
     this._activeOverlay = null;
@@ -481,6 +513,8 @@ visibleSideR.forEach((el, i) => {
 show() {
   this.el.style.display = 'block';
   this._refreshStats();
+  this._updateProfile(ysdk.player);
+  if (!ysdk.player) this._loadProfile();
   this._updateAuthButton();
   this._closeOverlay();
   this._layoutAll();
@@ -492,6 +526,41 @@ show() {
     this._closeOverlay();
     bus.pause('ui.main-menu');
   }
+
+async _loadProfile() {
+  if (this._profileLoading) return;
+  this._profileLoading = true;
+  try {
+    const user = await ysdk.refreshPlayer();
+    if (user) this._updateProfile(user);
+  } catch { /* noop — остаётся имя «Игрок» */ }
+  finally { this._profileLoading = false; }
+}
+
+_updateProfile(user) {
+  const nameEl = this.el?.querySelector('[data-profile-name]');
+  const avatarEl = this.el?.querySelector('[data-profile-avatar]');
+  const initialsEl = this.el?.querySelector('[data-profile-initials]');
+  if (!nameEl || !avatarEl) return;
+
+  const full = ((user?.name || '')).trim();
+  if (full) {
+    nameEl.textContent = full;
+    avatarEl.title = full;
+    if (initialsEl) {
+      initialsEl.textContent = full.split(/\s+/)
+        .map(w => w[0]).slice(0, 2).join('').toUpperCase();
+    }
+  }
+  if (user?.photo && !avatarEl.querySelector('img')) {
+    const img = document.createElement('img');
+    img.src = user.photo;
+    img.alt = '';
+    img.draggable = false;
+    img.onerror = () => img.remove();
+    avatarEl.appendChild(img);
+  }
+}
 
 _refreshStats() {
   const set = (key, val) => {

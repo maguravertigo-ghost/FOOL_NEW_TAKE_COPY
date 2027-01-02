@@ -16,6 +16,8 @@ export const RU = {
   'menu.quest':           'КВЕСТ',
   'menu.language':        'Язык',
   'menu.fullscreen':      'На весь экран',
+  'menu.player':          'Игрок',
+  'menu.share':           'ПОДЕЛИТЬСЯ',
   'menu.author':          'segurakaa',
 
   // ---- Language overlay ----
@@ -273,6 +275,9 @@ export const RU = {
   'fullscreen.enter':     'На весь экран',
   'fullscreen.exit':      'В окно',
   'fullscreen.error':     'Браузер не разрешил переключить полноэкранный режим. Нажмите <b>F11</b> или используйте меню браузера.',
+  'share.inviteMessage':  'Приглашаю попробовать игру «Дурак от Джокера»!',
+  'share.sent':           'Приглашение отправлено! Спасибо.',
+  'share.unavailable':    'Приглашения работают только из игры во ВКонтакте или Одноклассниках.',
 
   // ---- Auth ----
   'auth.button':          'ВОЙТИ',

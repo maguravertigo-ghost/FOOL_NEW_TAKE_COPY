@@ -149,7 +149,65 @@ export class VKGamesSDK {
     } catch { return {}; }
   }
 
-  async refreshPlayer() { return null; }
+  // В ОК профильные данные нужно брать с локальной площадки (use_local=true);
+  // платформу определяем по vk_platform из параметров запуска.
+  async _isLocalPlatform() {
+    if (!this._useLocalPromise) {
+      this._useLocalPromise = (async () => {
+        try {
+          const params = await this.sdk.send('VKWebAppGetLaunchParams', {});
+          return String(params?.vk_platform || '').includes('_ok');
+        } catch {
+          return false;
+        }
+      })();
+    }
+    return this._useLocalPromise;
+  }
+
+  async getPlayerProfile() {
+    if (!this.sdk) return null;
+    try {
+      const useLocal = await this._isLocalPlatform();
+      const data = await this.sdk.send('VKWebAppGetUserInfo', { use_local: useLocal });
+      if (!data?.id) return null;
+      return {
+        id: data.id,
+        firstName: data.first_name || '',
+        lastName: data.last_name || '',
+        name: `${data.first_name || ''} ${data.last_name || ''}`.trim(),
+        photo: data.photo_200 || data.photo_100 || data.photo_max_orig || null,
+      };
+    } catch (error) {
+      console.info('[vk] player profile unavailable', describeVkError(error));
+      return null;
+    }
+  }
+
+  async refreshPlayer() {
+    this.player = await this.getPlayerProfile();
+    return this.player;
+  }
+
+  // Нативное окно приглашения друзей в игру (VKWebAppShowInviteBox).
+  // message обязателен в ОК (Web/Mobile Web), в ВК игнорируется платформой.
+  async showInviteBox({ message, requestKey } = {}) {
+    if (!this.sdk) return { success: false, unavailable: true };
+    const params = {};
+    if (message) params.message = message;
+    if (requestKey) params.requestKey = requestKey;
+    try {
+      const data = await this.sdk.send('VKWebAppShowInviteBox', params);
+      return {
+        success: !!data?.success,
+        notSentIds: Array.isArray(data?.notSentIds) ? data.notSentIds : [],
+      };
+    } catch (error) {
+      console.info('[vk] invite box closed/failed', describeVkError(error));
+      return { success: false, error };
+    }
+  }
+
   isAuthorized() { return this._platform === 'vk' && this._ready; }
   async authorize() { return null; }
 

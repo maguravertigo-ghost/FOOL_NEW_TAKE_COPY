@@ -100,6 +100,68 @@ body.game-in-ad #dev-tools {
 }
 
 .mm-stat-row b { color: #fff; font-weight: 700; }
+
+.mm-profile {
+  display: flex;
+  align-items: center;
+  gap: calc(10px * var(--ui));
+  padding-bottom: calc(8px * var(--ui));
+  border-bottom: 1px solid rgba(255,255,255,0.15);
+}
+.mm-profile__avatar {
+  flex: 0 0 auto;
+  position: relative;
+  width: 2.4em;
+  height: 2.4em;
+  border-radius: 50%;
+  overflow: hidden;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mm-profile__avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+.mm-profile__initials {
+  font-weight: 700;
+  color: #fff;
+  pointer-events: none;
+}
+.mm-profile__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.15em;
+  font-weight: 700;
+  color: #fff;
+  text-align: left;
+}
+.mm-share-btn {
+  margin-top: calc(8px * var(--ui));
+  padding: calc(8px * var(--ui)) calc(12px * var(--ui));
+  font-family: inherit;
+  font-size: 0.95em;
+  font-weight: 700;
+  letter-spacing: calc(1px * var(--ui));
+  color: #fff;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.28);
+  border-radius: calc(8px * var(--ui));
+  cursor: pointer;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+  transition: background 0.15s ease, transform 0.08s ease;
+}
+.mm-share-btn:hover { background: rgba(255,255,255,0.16); }
+.mm-share-btn:active { transform: scale(0.97); }
 .mm-stat-value--accent { color: #ff9800 !important; font-size: calc(24px * var(--ui)); font-weight: 700; }
 
 .mm-style-points {

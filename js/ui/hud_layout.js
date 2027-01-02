@@ -137,8 +137,8 @@ export class HudLayout {
       const left  = this.px(22);
       const right = this.px(300);
       const top   = this.py(22);
-      // Five statistics rows need more height than the original four-row block.
-      const h     = this.s(230);
+      // Profile row + five statistics rows + share button.
+      const h     = this.s(340);
       return { left, top, width: right - left, height: h };
     }
     const left  = this.px(22);

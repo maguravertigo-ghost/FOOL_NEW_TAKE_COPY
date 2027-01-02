@@ -16,6 +16,8 @@ export const TR = {
   'menu.quest':           'GÖREV',
   'menu.language':        'Dil',
   'menu.fullscreen':      'Tam ekran',
+  'menu.player':          'Oyuncu',
+  'menu.share':           'PAYLAŞ',
   'menu.author':          'segurakaa',
 
   // ---- Language overlay ----
@@ -271,6 +273,9 @@ export const TR = {
   'fullscreen.enter':     'Tam ekran',
   'fullscreen.exit':      'Tam ekrandan çık',
   'fullscreen.error':     'Tarayıcı tam ekran modunu değiştirmeye izin vermedi. <b>F11</b> tuşuna basın veya tarayıcı menüsünü kullanın.',
+  'share.inviteMessage':  '«Joker Fool» oyununu denemenizi davet ediyorum!',
+  'share.sent':           'Davet gönderildi! Teşekkürler.',
+  'share.unavailable':    'Davetler yalnızca VK veya OK içindeki oyundan çalışır.',
 
   // ---- Auth ----
   'auth.button':          'GİRİŞ YAP',

@@ -15,6 +15,8 @@ export const EN = {
   'menu.quest':           'QUEST',
   'menu.language':        'Language',
   'menu.fullscreen':      'Fullscreen',
+  'menu.player':          'Player',
+  'menu.share':           'SHARE',
   'menu.author':          'segurakaa',
 
   'lang.title':           'LANGUAGE',
@@ -263,6 +265,9 @@ export const EN = {
   'fullscreen.enter':     'Fullscreen',
   'fullscreen.exit':      'Windowed',
   'fullscreen.error':     'The browser blocked fullscreen mode. Press <b>F11</b> or use the browser menu.',
+  'share.inviteMessage':  'I invite you to try the game "Fool by Joker"!',
+  'share.sent':           'Invite sent! Thank you.',
+  'share.unavailable':    'Invites work only inside the VK or OK game.',
 
   // ---- Auth ----
   'auth.button':          'SIGN IN',
