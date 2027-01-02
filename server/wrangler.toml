@@ -2,6 +2,7 @@
 # Один Durable Object = одна комната 1 на 1 (код комнаты из ?room=CODE).
 name = "fool-online"
 main = "src/index.js"
+account_id = "1378a3acc9f16705a91e358c51b00dc3"
 compatibility_date = "2025-01-01"
 
 [durable_objects]
