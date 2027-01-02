@@ -92,11 +92,13 @@ export class GameSession {
     // ONLINE: серверная колода (тот же порядок pop-draw, что на сервере).
     // Ходы игрока уходят на сервер и применяются только после принятия;
     // ходы соперника приходят по сети вместо ИИ.
-    this._online = online || null;
+    // online может быть самим OnlineClient или обёрткой {client, deckCards, you}
+    this._online = online?.client || online || null;
     this._onlineLocked = false;
     this._applyingOnline = false;
-    if (this._online?.deckCards?.length === 36) {
-      this.deck.cards = this._online.deckCards.map(codeToData);
+    const onlineDeckCards = online?.deckCards || this._online?.deckCards;
+    if (onlineDeckCards?.length === 36) {
+      this.deck.cards = onlineDeckCards.map(codeToData);
     }
     if (this._online) {
       this.ai = { level: 2, decide: () => this._onlineDecide() };
