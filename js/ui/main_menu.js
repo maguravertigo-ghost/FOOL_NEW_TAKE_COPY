@@ -265,7 +265,7 @@ if (isIOS) {
         }
         const res = await ysdk.showInviteBox({
           message: t('share.inviteMessage'),
-          requestKey: 'menu-share',
+          requestKey: `menu-share-${Date.now().toString(36)}`,
         });
         if (res?.success) {
           showMessage(t('share.sent'), { title: t('menu.share') });

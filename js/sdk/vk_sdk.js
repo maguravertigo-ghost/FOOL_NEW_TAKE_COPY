@@ -190,11 +190,11 @@ export class VKGamesSDK {
   }
 
   // Нативное окно приглашения друзей в игру (VKWebAppShowInviteBox).
-  // message обязателен в ОК (Web/Mobile Web), в ВК игнорируется платформой.
+  // message обязателен только в ОК (Web/Mobile Web); в ВК его не передаём.
   async showInviteBox({ message, requestKey } = {}) {
     if (!this.sdk) return { success: false, unavailable: true };
     const params = {};
-    if (message) params.message = message;
+    if (message && await this._isLocalPlatform()) params.message = message;
     if (requestKey) params.requestKey = requestKey;
     try {
       const data = await this.sdk.send('VKWebAppShowInviteBox', params);
