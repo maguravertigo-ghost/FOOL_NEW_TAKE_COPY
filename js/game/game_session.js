@@ -8,6 +8,7 @@ import { moveLinear, moveFlip, moveArkFlip } from '../core/interpolator.js';
 import { REAL, SUIT_VALUE, RANK_VALUE, DEV_MODE } from './constants.js';
 import { SceneLayout } from './scene_layout.js';
 import { canBeat, canTranslate, canAddToTable, tableRanks } from './rules.js';
+import { cardToCode, codeToData } from './online_client.js';
 import { Marker } from '../core/marker.js';
 import { ASSETS, svgInstance } from '../assets.js';
 
@@ -54,7 +55,7 @@ const cmpData = (a, b) => {
 };
 
 export class GameSession {
-  constructor(app, { skipAnimation = false, translateMode, firstMove } = {}) {
+  constructor(app, { skipAnimation = false, translateMode, firstMove, online = null } = {}) {
     this.app = app;
     this.scene = app.scene;
     this.markers = app.markers;
@@ -87,6 +88,30 @@ export class GameSession {
 	const deckSize = GameSettings.deckSize || 36;
 	this.deckSize = Number(deckSize);
 	this.deck = new Deck(String(deckSize)).shuffle();
+
+    // ONLINE: серверная колода (тот же порядок pop-draw, что на сервере).
+    // Ходы игрока уходят на сервер и применяются только после принятия;
+    // ходы соперника приходят по сети вместо ИИ.
+    this._online = online || null;
+    this._onlineLocked = false;
+    this._applyingOnline = false;
+    if (this._online?.deckCards?.length === 36) {
+      this.deck.cards = this._online.deckCards.map(codeToData);
+    }
+    if (this._online) {
+      this.ai = { level: 2, decide: () => this._onlineDecide() };
+      this._online.onOwnEcho((action) => this._applyOnlineAction(action, 'player'));
+      this._online.onReject(() => {
+        this._onlineLocked = false;
+        this._busy = false;
+        this._updateButton?.();
+      });
+      this._online.onDisconnect(() => {
+        if (this._destroyed || this._gameOverShown) return;
+        console.warn('[online] disconnected from server');
+        showMessage(t('online.disconnected'), { title: t('menu.online') });
+      });
+    }
 
     this.devMoveLog = null;
     if (DEV_MODE) {
@@ -238,6 +263,10 @@ export class GameSession {
 }
   
   destroy() {
+    if (this._online) {
+      try { this._online.close(); } catch { /* noop */ }
+      this._online = null;
+    }
     this._destroyed = true;
     // карты
     for (const c of this.cards) {
@@ -1239,7 +1268,7 @@ _showGameOver(winner, opts = {}) {
     let questRank = null;
     // Засчитываем квест ТОЛЬКО если игрок реально повесил погоны
     // (нажал ПОГОНЫ! в финальном ходу) и карты финиша сохранены.
-    if (winner === 'player' && this._finishedViaPogony && this._finishedCards && this._finishedCards.length > 0) {
+    if (!this._online && winner === 'player' && this._finishedViaPogony && this._finishedCards && this._finishedCards.length > 0) {
       // В погонах все карты одного ранга — берём первую
       const rk = this._finishedCards[0].data.rank;
       const count = this._finishedCards.length;
@@ -1256,8 +1285,9 @@ if (winner === 'player')       this._jokerFrame('sad');   // джокер про
 else if (winner === 'cpu')     this._jokerFrame('nice');  // джокер победил
 else                           this._jokerFrame('five');  // ничья
 
-    if (points > 0) addStylePoints(points);
-    recordOutcome(winner, GameSettings.aiLevel, this.mode);
+    // ONLINE-матч: без очков стиля, статистики и жетона дурака (рейтинг — позже).
+    if (!this._online && points > 0) addStylePoints(points);
+    if (!this._online) recordOutcome(winner, GameSettings.aiLevel, this.mode);
     OpponentModel.finishGame();
 	
     // ---- Достижения ----
@@ -1266,14 +1296,16 @@ else                           this._jokerFrame('five');  // ничья
     const pogonsThrown = (winner === 'player' && this._finishedViaPogony)
       ? (this._finishedHandCount || 0)
       : 0;
-    const newlyUnlocked = AchievementManager.check({ winner, pogonsThrown });
+    const newlyUnlocked = this._online ? [] : AchievementManager.check({ winner, pogonsThrown });
     queueAchievementNotices(newlyUnlocked);
  
-    // ---- Обновление жетона дурака ----
+    // ---- Обновление жетона дурака (онлайн не трогаем) ----
     const prevOwner = Progress.foolToken ? Progress.foolToken.owner : null;
-    if (winner === 'player')      setFoolToken('cpu',    this.mode);
-    else if (winner === 'cpu')    setFoolToken('player', this.mode);
-    else if (winner === 'draw')   clearFoolToken();
+    if (!this._online) {
+      if (winner === 'player')      setFoolToken('cpu',    this.mode);
+      else if (winner === 'cpu')    setFoolToken('player', this.mode);
+      else if (winner === 'draw')   clearFoolToken();
+    }
     const newOwner = Progress.foolToken ? Progress.foolToken.owner : null;
 	const showFirstWinCongrats = (winner === 'player' && !Progress.firstWinShown);
 
@@ -1290,8 +1322,9 @@ else                           this._jokerFrame('five');  // ничья
 	  epaulettes === 3 ? t('game.over.epi3') : '';
     const epi = epiText ? `<div class="game-over__epi">${epiText}</div>` : '';
 	const quest = questRank ? `<div class="game-over__quest">${t('game.over.questDone', { rank: questRank })}</div>` : '';
+	if (this._online) points = 0;
 	const pts   = `<div class="game-over__points">${t('game.over.points', { n: points })}</div>`;
-	const adBtn = `<button class="pause-btn pause-btn--ad" data-action="ad">${t('game.over.ad')}</button>`;
+	const adBtn = this._online ? '' : `<button class="pause-btn pause-btn--ad" data-action="ad">${t('game.over.ad')}</button>`;
 
   let jokerHTML = '';
 
@@ -1770,6 +1803,7 @@ el.querySelector('[data-action="ad"]').addEventListener('click', async () => {
    * ================================================================ */
 
   async _playAttackCard(card, byWho, dumpMode = false) {
+    if (this._onlineIntercept('attack', byWho, { card: cardToCode(card.data), dump: !!dumpMode })) return;
     const r = this.round;
     const idx = r.table.length;
     if (idx >= 6) return;
@@ -1838,6 +1872,7 @@ el.querySelector('[data-action="ad"]').addEventListener('click', async () => {
   }
 
   async _playDefenseCard(card, pairIdx, byWho) {
+    if (this._onlineIntercept('defense', byWho, { card: cardToCode(card.data), pairIdx })) return;
     const r = this.round;
     if (byWho === 'player') this._forgetPublicPlayerCard(card);
     this._recordDevMove('defense', byWho, card, { pairIdx, attackCard: this.round.table[pairIdx]?.atk?.data?.rank + this.round.table[pairIdx]?.atk?.data?.suit });
@@ -1919,6 +1954,7 @@ if (!stillUnbeaten && r.table.length >= 6) {
   }
 
   async _translateCard(card, byWho) {
+    if (this._onlineIntercept('translate', byWho, { card: cardToCode(card.data) })) return;
     if (!this.translateMode) {
       console.warn(`[${byWho}] translate BLOCKED (podkidnoy mode)`);
       return;
@@ -1965,6 +2001,7 @@ card.setZIndex(1500);
   }
 
 	_defenderTake(side) {
+	  if (this._onlineIntercept('take', side, {})) return;
 	  const r = this.round;
       if (side === 'player') {
         for (const pair of r.table || []) {
@@ -2007,6 +2044,7 @@ card.setZIndex(1500);
 	  if (r.move === 'cpu') this._scheduleCpu();
 	}
   _attackerPass() {
+    if (this._onlineIntercept('pass', this.round.attack, {})) return;
     this._recordDevMove('pass', this.round.attack);
     if (this.round.table.length && this.round.table.every(pair => pair.def)) {
       this._actionButtonNotice = { key: 'game.btn.beaten', state: 'info' };
@@ -2015,6 +2053,7 @@ card.setZIndex(1500);
     this._endRound('discard');
   }
   _attackerDone() {
+    if (this._onlineIntercept('done', this.round.attack, {})) return;
     this._recordDevMove('done', this.round.attack);
     if (this.round.attack === 'player') {
       this._actionButtonNotice = { key: 'game.btn.cpuTaking', state: 'info' };
@@ -2047,8 +2086,101 @@ onResume() {
     if (this._cpuTimer) clearTimeout(this._cpuTimer);
     this._cpuTimer = setTimeout(() => {
       this._cpuTimer = null;
+      // ONLINE: ход соперника ещё не пришёл с сервера — подождать и повторить.
+      if (this._online && this.round?.move === 'cpu' && !this._online.hasRemoteAction()) {
+        this._scheduleCpu();
+        return;
+      }
       this._cpuAct();
     }, 480);
+  }
+
+  /* ================================================================
+   *  ONLINE: перехват ходов локального игрока и применение сетевых
+   * ================================================================ */
+
+  // Возвращает true, если ход перехвачен сетевым слоем (применять локально нельзя).
+  _onlineIntercept(type, actor, payload = {}) {
+    if (!this._online || this._applyingOnline || actor !== 'player') return false;
+    this._onlineLocked = true;
+    this._busy = true;
+    this._online.sendAction({ type, ...payload });
+    this._updateButton?.();
+    return true;
+  }
+
+  _onlineFindCard(actorLabel, code) {
+    const acc = actorLabel === 'player' ? this.app.accordionPlayer : this.app.accordionCpu;
+    return acc.cards.find((c) => cardToCode(c.data) === code) || null;
+  }
+
+  // Применить принятый сервером ход (свой — по эху, чужой приходит через decide()).
+  _applyOnlineAction(action, actorLabel) {
+    if (!action) return;
+    // Снять блокировку перехвата: методы применения сами управляют _busy
+    // (иначе _endRound после «взять» видит _busy и молча возвращается).
+    this._busy = false;
+    this._applyingOnline = true;
+    try {
+      switch (action.type) {
+        case 'attack': {
+          const c = this._onlineFindCard(actorLabel, action.card);
+          if (c) this._playAttackCard(c, actorLabel, !!action.dump);
+          break;
+        }
+        case 'defense': {
+          const c = this._onlineFindCard(actorLabel, action.card);
+          if (c) this._playDefenseCard(c, action.pairIdx, actorLabel);
+          break;
+        }
+        case 'translate': {
+          const c = this._onlineFindCard(actorLabel, action.card);
+          if (c) this._translateCard(c, actorLabel);
+          break;
+        }
+        case 'take':
+          this._defenderTake(actorLabel);
+          break;
+        case 'pass':
+          this._attackerPass();
+          break;
+        case 'done':
+          this._attackerDone();
+          break;
+        default:
+          console.warn('[online] unknown action', action);
+      }
+    } finally {
+      this._applyingOnline = false;
+      this._onlineLocked = false;
+    }
+  }
+
+  // Адаптер ИИ для _cpuAct: вернуть очередной сетевой ход соперника.
+  _onlineDecide() {
+    const a = this._online?.pollRemoteAction();
+    if (!a) return null;
+    const find = (code) => this._onlineFindCard('cpu', code);
+    switch (a.type) {
+      case 'attack': {
+        const c = find(a.card);
+        return c ? { type: 'attack', card: c, dump: !!a.dump } : null;
+      }
+      case 'defense': {
+        const c = find(a.card);
+        return c ? { type: 'defense', card: c, pairIdx: a.pairIdx } : null;
+      }
+      case 'translate': {
+        const c = find(a.card);
+        return c ? { type: 'translate', card: c } : null;
+      }
+      case 'pass': return { type: 'pass' };
+      case 'take': return { type: 'take' };
+      case 'done': return { type: 'done' };
+      default:
+        console.warn('[online] unknown remote action', a);
+        return null;
+    }
   }
 
   _forgetPublicPlayerCard(card) {
@@ -2125,7 +2257,7 @@ switch (action.type) {
    * ================================================================ */
 
   handleClick(x, y) {
-    if (!this.ready || this._paused) return;
+    if (!this.ready || this._paused || this._onlineLocked) return;
     const r = this.round;
 
     // Hand cards have first refusal for every overlapping tap: check them

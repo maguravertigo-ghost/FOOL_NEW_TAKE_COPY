@@ -17,6 +17,7 @@ export const EN = {
   'menu.fullscreen':      'Fullscreen',
   'menu.player':          'Player',
   'menu.share':           'SHARE',
+  'menu.online':          'PLAY ONLINE',
   'menu.author':          'segurakaa',
 
   'lang.title':           'LANGUAGE',
@@ -268,6 +269,9 @@ export const EN = {
   'share.inviteMessage':  'I invite you to try the game "Fool by Joker"!',
   'share.sent':           'Invite sent! Thank you.',
   'share.unavailable':    'Invites work only inside the VK or OK game.',
+  'online.waiting':       'Looking for an opponent…',
+  'online.error':         'Could not connect to the server. Please try again later.',
+  'online.disconnected':  'Connection to the server was lost. The match is stopped — return to the menu.',
 
   // ---- Auth ----
   'auth.button':          'SIGN IN',

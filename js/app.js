@@ -14,6 +14,8 @@ import {
 import { Card } from './game/card.js';
 import { Accordion } from './game/accordion.js';
 import { GameSession } from './game/game_session.js';
+import { OnlineClient } from './game/online_client.js';
+import { showLoadingOverlay, hideLoadingOverlay } from './ui/loading_overlay.js';
 import { DebugOverlay } from './debug/debug_overlay.js';
 import { installLayoutTuner } from './dev/layout_tuner.js';
 import { performanceProfiler } from './dev/performance_profiler.js';
@@ -183,6 +185,7 @@ class App {
 
     this.menu = new MainMenu({
       onStartGame: (mode) => this._startGameFromMenu(mode),
+      onStartOnline: () => this._startOnlineGame(),
       onAdOpen: () => this.pauseForAd(),
       onAdClose: () => this.resumeFromAd(),
       fade: this.fade,
@@ -808,6 +811,7 @@ async _startGameFromMenu(mode) {
   this._transitioning = true;
   this._sessionReady = false;
   this._lastMode = mode;
+  this._lastWasOnline = false;
 
   try {
     // Дождаться game-ассетов (если уже готовы — мгновенно)
@@ -871,10 +875,86 @@ async _startGameFromMenu(mode) {
   }
 }
 
+  // Онлайн-матч: сервер подбирает соперника (человек из очереди или бот),
+  // монетка и колода — серверные; никакой рекламы и наград за матч.
+  async _startOnlineGame() {
+    if (this._transitioning) return;
+    this._transitioning = true;
+    this._sessionReady = false;
+    this._lastWasOnline = true;
+
+    try {
+      if (this._gameAssetsPromise) {
+        await this._gameAssetsPromise;
+      }
+
+      await this.fade.toBlack(380);
+
+      let giftJustGiven = false;
+      if (!Progress.giftGiven) {
+        giftJustGiven = giveFirstRunGift();
+        if (giftJustGiven) this._applyGiftStyles();
+      }
+
+      await warmUpDeckDecoded(Card.defaultCardStyle, Card.defaultSuitStyle);
+
+      const name = ysdk.player?.name || t('menu.player');
+      const client = new OnlineClient();
+      const loadingEl = showLoadingOverlay(t('online.waiting'));
+      let matched;
+      try {
+        matched = await client.connectAndQueue(name, { timeoutMs: 30000 });
+      } catch (err) {
+        console.warn('[app] online connect failed:', err);
+        client.close();
+        hideLoadingOverlay(loadingEl);
+        await this.fade.toClear(400);
+        showMessage(t('online.error'), { title: t('menu.online') });
+        return;
+      }
+      hideLoadingOverlay(loadingEl);
+
+      this.menu.hide();
+      this._cleanupGame();
+      this.hud.setHidden(!this.debug?.enabled);
+      if (this.settingsBtn) this.settingsBtn.style.display = 'none';
+
+      await this.fade.toClear(650);
+
+      if (giftJustGiven) {
+        await this._showGiftDialog();
+      }
+
+      this.scene.forceMeasure();
+      this.session = new GameSession(this, {
+        skipAnimation: this.tuner.skipAnimation,
+        translateMode: true, // онлайн пока тестируем в переводном режиме
+        firstMove: matched.firstAttacker === matched.you ? 'player' : 'cpu',
+        online: { client, deckCards: matched.deckCards, you: matched.you },
+      });
+
+      setAchievementTimerState({ inGame: true });
+      this.session.start().catch(err => console.error('[session] online failed:', err));
+      ysdk.gameplayStart();
+      this._sessionReady = true;
+    } catch (err) {
+      console.error('[app] start online failed:', err);
+      await this.fade.toClear(400);
+    } finally {
+      this._transitioning = false;
+    }
+  }
+
   async _playAgain(mode) {
     const m = mode || this._lastMode || 'perevodnoy';
     const go = document.getElementById('game-over');
     if (go) go.remove();
+
+    // Онлайн-матч: «ещё раз» — снова в очередь, без рекламы между матчами.
+    if (this._lastWasOnline) {
+      await this.fade.toBlack(320);
+      return this._startOnlineGame();
+    }
 
     if (this._paused) {
       this._paused = false;
@@ -913,13 +993,14 @@ async _startGameFromMenu(mode) {
     try {
       // 1. Чёрный экран → реклама → тик подарка на чёрном
       await this.fade.toBlack(420);
-      await this.maybeShowAd();
-      if (hadGameOver && this.session && this.session._decayTempItems) {
+      if (!this._lastWasOnline) await this.maybeShowAd();
+      if (!this._lastWasOnline && hadGameOver && this.session && this.session._decayTempItems) {
         await this.session._decayTempItems();
       }
 
       // 2. Убираем сцену, показываем меню
       this._cleanupGame();
+      this._lastWasOnline = false;
       this.hud.setHidden(true);
       if (this.settingsBtn) this.settingsBtn.style.display = 'none';
 

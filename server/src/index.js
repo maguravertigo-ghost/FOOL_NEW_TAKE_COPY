@@ -30,6 +30,12 @@ export default {
       return json({ ok: false, error: 'websocket_upgrade_required' }, 426);
     }
 
+    // Автоподбор: очередь живёт в выделенном DO '__queue__'.
+    if (url.searchParams.has('queue')) {
+      const queueStub = env.ROOMS.get(env.ROOMS.idFromName('__queue__'));
+      return queueStub.fetch(request);
+    }
+
     const room = normalizeRoom(url.searchParams.get('room'));
     if (!room) {
       return json({ ok: false, error: 'room_code_required' }, 400);

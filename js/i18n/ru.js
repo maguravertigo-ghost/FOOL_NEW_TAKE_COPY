@@ -18,6 +18,7 @@ export const RU = {
   'menu.fullscreen':      'На весь экран',
   'menu.player':          'Игрок',
   'menu.share':           'ПОДЕЛИТЬСЯ',
+  'menu.online':          'ИГРАТЬ ОНЛАЙН',
   'menu.author':          'segurakaa',
 
   // ---- Language overlay ----
@@ -278,6 +279,9 @@ export const RU = {
   'share.inviteMessage':  'Приглашаю попробовать игру «Дурак от Джокера»!',
   'share.sent':           'Приглашение отправлено! Спасибо.',
   'share.unavailable':    'Приглашения работают только из игры во ВКонтакте или Одноклассниках.',
+  'online.waiting':       'Поиск соперника…',
+  'online.error':         'Не удалось подключиться к серверу. Попробуйте позже.',
+  'online.disconnected':  'Соединение с сервером прервано. Матч остановлен — вернитесь в меню.',
 
   // ---- Auth ----
   'auth.button':          'ВОЙТИ',

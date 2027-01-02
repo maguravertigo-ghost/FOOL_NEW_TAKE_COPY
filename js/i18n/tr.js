@@ -18,6 +18,7 @@ export const TR = {
   'menu.fullscreen':      'Tam ekran',
   'menu.player':          'Oyuncu',
   'menu.share':           'PAYLAŞ',
+  'menu.online':          'ONLİNE OYNA',
   'menu.author':          'segurakaa',
 
   // ---- Language overlay ----
@@ -276,6 +277,9 @@ export const TR = {
   'share.inviteMessage':  '«Joker Fool» oyununu denemenizi davet ediyorum!',
   'share.sent':           'Davet gönderildi! Teşekkürler.',
   'share.unavailable':    'Davetler yalnızca VK veya OK içindeki oyundan çalışır.',
+  'online.waiting':       'Rakip aranıyor…',
+  'online.error':         'Sunucuya bağlanılamadı. Lütfen daha sonra tekrar deneyin.',
+  'online.disconnected':  'Sunucu bağlantısı koptu. Maç durduruldu — menüye dönün.',
 
   // ---- Auth ----
   'auth.button':          'GİRİŞ YAP',

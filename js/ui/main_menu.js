@@ -54,8 +54,9 @@ const langFlagHTML = (code) => {
 };
 
 export class MainMenu {
-  constructor({ onStartGame, onAdOpen, onAdClose, fade = null }) {
+  constructor({ onStartGame, onStartOnline, onAdOpen, onAdClose, fade = null }) {
     this.onStartGame = onStartGame;
+    this.onStartOnline = onStartOnline;
     this.onAdOpen = onAdOpen;
     this.onAdClose = onAdClose;
     this.fade = fade;
@@ -116,6 +117,7 @@ export class MainMenu {
   <button class="mm-corner" data-open="style">${t('menu.style')}</button>
   <button class="mm-corner mm-corner--quest" data-open="quest">${t('menu.quest')}</button>
   <button class="mm-corner mm-corner--achieve" data-open="achieve" title="${t('menu.achieve')}"></button>
+  <button class="mm-corner" data-online>${t('menu.online')}</button>
 </div>   `
 	;
 	this.el.style.display = 'none';
@@ -164,6 +166,13 @@ export class MainMenu {
         this.onStartGame?.(btn.dataset.mode);
       })
     );
+
+    // Онлайн: одна кнопка — сервер сам подберёт соперника.
+    this.el.querySelector('[data-online]')?.addEventListener('click', () => {
+      if (this._activeOverlay) return;
+      audio.playSfx('switch');
+      this.onStartOnline?.();
+    });
 
 	this.el.querySelectorAll('[data-open]').forEach(btn =>
 	  btn.addEventListener('click', () => {
