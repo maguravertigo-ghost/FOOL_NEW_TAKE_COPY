@@ -18,7 +18,7 @@ export const TR = {
   'menu.fullscreen':      'Tam ekran',
   'menu.player':          'Oyuncu',
   'menu.share':           'PAYLAŞ',
-  'menu.online':          'ONLİNE OYNA',
+  'menu.online':          'ONLİNE',
   'menu.author':          'segurakaa',
 
   // ---- Language overlay ----
@@ -280,6 +280,23 @@ export const TR = {
   'online.waiting':       'Rakip aranıyor…',
   'online.error':         'Sunucuya bağlanılamadı. Lütfen daha sonra tekrar deneyin.',
   'online.disconnected':  'Sunucu bağlantısı koptu. Maç durduruldu — menüye dönün.',
+  'online.botName':       'Antrenman botu',
+  'online.oppThinking':   'Rakip düşünüyor…',
+  'online.over.win':      '{winner}, {loser} oyuncusunu yendi!',
+  'online.over.draw':     'Berabere: {a} — {b}',
+  'online.lobby.title':        'ÇEVRİMİÇİ OYUN',
+  'online.lobby.tabRandom':    'Rastgele rakip',
+  'online.lobby.tabFriends':   'Arkadaşlar',
+  'online.lobby.randomDesc':   'Sunucu kuyruktan bir rakip seçecek. Şu an kimse yoksa birkaç saniye sonra antrenman botuna karşı maç başlar.',
+  'online.lobby.findOpponent': 'RAKİP BUL',
+  'online.lobby.botDesc':      'Her zaman lobide ve hemen hazır: sunucu botuna karşı maç (çevrimiçi maç, ödül yok).',
+  'online.lobby.playBot':      'BOTLA OYNA',
+  'online.lobby.friendsLoading':   'Arkadaş listesi yükleniyor…',
+  'online.lobby.friendsEmpty':     'Arkadaşlarınızdan hiçbiri henüz bu oyunu oynamadı. Arkadaşlarınızı davet edin — burada görünecekler.',
+  'online.lobby.friendsUnavailable': 'Arkadaş listesi bu platformda kullanılamıyor.',
+  'online.lobby.inviteFriend':     'ARKADAŞ DAVET ET',
+  'online.lobby.challengeSoon':    'Arkadaş meydan okumaları ve iki oyuncunun hazır onayı bir sonraki lobi güncellemesinde gelecek.',
+  'game.over.lobby':      'LOBİYE DÖN',
 
   // ---- Auth ----
   'auth.button':          'GİRİŞ YAP',

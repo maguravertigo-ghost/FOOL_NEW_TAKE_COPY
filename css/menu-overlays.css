@@ -663,3 +663,113 @@ body.is-mobile .mm-credits__title {
   border-top: 1px solid rgba(255,255,255,0.08);
 }
 
+/* ==================================================================
+   ОНЛАЙН: лобби, карточка соперника, окно результатов
+   ================================================================== */
+.online-lobby-overlay { position: fixed; inset: 0; z-index: 600; }
+.online-lobby__box { width: min(calc(640px * var(--ui)), calc(100% - calc(60px * var(--ui)))); }
+.online-lobby__tabs { display: flex; gap: calc(10px * var(--ui)); }
+.online-lobby__tabs .mm-btn { flex: 1 1 0; }
+.online-lobby__friends-status {
+  color: #ccc;
+  font-size: calc(16px * var(--ui));
+  padding: calc(6px * var(--ui)) 0;
+}
+.online-lobby__note {
+  color: #999;
+  font-size: calc(14px * var(--ui));
+  padding: calc(10px * var(--ui)) 0 0;
+}
+.lobby-row {
+  display: flex;
+  align-items: center;
+  gap: calc(14px * var(--ui));
+  padding: calc(10px * var(--ui)) calc(12px * var(--ui));
+  margin-bottom: calc(10px * var(--ui));
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: calc(10px * var(--ui));
+}
+.lobby-row__avatar {
+  flex: 0 0 auto;
+  width: calc(52px * var(--ui));
+  height: calc(52px * var(--ui));
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255,255,255,0.35);
+  background: #2a2f36;
+}
+.lobby-row__avatar--bot { object-position: top center; }
+.lobby-row__avatar--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: calc(20px * var(--ui));
+}
+.lobby-row__meta { flex: 1 1 auto; min-width: 0; }
+.lobby-row__name {
+  color: #fff;
+  font-weight: 700;
+  font-size: calc(18px * var(--ui));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lobby-row__desc {
+  color: #aaa;
+  font-size: calc(14px * var(--ui));
+  line-height: 1.4;
+}
+
+/* Карточка соперника вместо облачка Джокера (онлайн-матч) */
+#ai-message.ai-message--online {
+  gap: calc(10px * var(--ui));
+  justify-content: flex-start;
+  text-align: left;
+  background: rgba(20,24,30,0.92);
+  border: 2px solid rgba(255,255,255,0.25);
+  border-radius: calc(12px * var(--ui));
+  color: #fff;
+  text-shadow: none;
+  word-break: normal;
+}
+.online-opp__avatar {
+  flex: 0 0 auto;
+  width: calc(44px * var(--ui));
+  height: calc(44px * var(--ui));
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255,255,255,0.4);
+  background: #2a2f36;
+}
+.online-opp__avatar--bot { object-position: top center; }
+.online-opp__initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+.online-opp__meta { display: flex; flex-direction: column; min-width: 0; }
+.online-opp__name {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.online-opp__status { font-size: 0.78em; color: #bbb; }
+
+/* Онлайн-окно результатов: карточка соперника слева вместо Джокера */
+.online-over__joker { display: flex; align-items: center; justify-content: center; }
+.online-opp-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(10px * var(--ui));
+  color: #fff;
+  text-align: center;
+}
+.online-opp-card .online-opp__avatar { width: calc(96px * var(--ui)); height: calc(96px * var(--ui)); }
+.online-opp-card .online-opp__name { font-size: calc(20px * var(--ui)); }
+

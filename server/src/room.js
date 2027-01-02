@@ -592,7 +592,11 @@ export class Room {
     const queued = this.ctx.getWebSockets('queue');
     safeSend(server, { type: 'waiting', players: queued.length });
 
-    if (queued.length >= 2) {
+    // Явный выбор «играть с ботом» из лобби: матч с ботом сразу, человека
+    // из очереди при этом не трогаем (он дождётся обычного соперника/таймаута).
+    if (url.searchParams.get('bot') === '1') {
+      await this._pairFromQueue(server, null);
+    } else if (queued.length >= 2) {
       await this._pairFromQueue(queued[0], queued[1]);
     } else {
       this.ctx.storage.setAlarm(Date.now() + QUEUE_BOT_TIMEOUT_MS).catch(() => {});

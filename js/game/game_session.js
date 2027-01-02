@@ -96,6 +96,10 @@ export class GameSession {
     this._online = online?.client || online || null;
     this._onlineLocked = false;
     this._applyingOnline = false;
+    this._onlinePendingCard = null;   // карта, ожидающая эха сервера (остаётся приподнятой)
+    this._onlineOpponent = online?.opponent || this._online?.opponent || null; // {name, bot}
+    this._onlineMyName = online?.myName || null;
+    this._onlineMyPhoto = online?.myPhoto || null;
     const onlineDeckCards = online?.deckCards || this._online?.deckCards;
     if (onlineDeckCards?.length === 36) {
       this.deck.cards = onlineDeckCards.map(codeToData);
@@ -106,6 +110,7 @@ export class GameSession {
       this._online.onReject(() => {
         this._onlineLocked = false;
         this._busy = false;
+        this._restoreOnlinePendingCard();
         this._updateButton?.();
       });
       this._online.onDisconnect(() => {
@@ -1309,28 +1314,40 @@ else                           this._jokerFrame('five');  // ничья
       else if (winner === 'draw')   clearFoolToken();
     }
     const newOwner = Progress.foolToken ? Progress.foolToken.owner : null;
-	const showFirstWinCongrats = (winner === 'player' && !Progress.firstWinShown);
+    const showFirstWinCongrats = (!this._online && winner === 'player' && !Progress.firstWinShown);
 
     // ---- HTML ----
     const el = document.createElement('div');
     el.id = 'game-over';
 	const title = winner === 'player' ? t('game.over.win') :
 				  winner === 'cpu'    ? t('game.over.lose') : t('game.over.draw');
-	const sub   = winner === 'player' ? t('game.over.winSub') :
-				  winner === 'cpu'    ? t('game.over.loseSub') : '';
-	const epiText =
+	let sub = winner === 'player' ? t('game.over.winSub') :
+			  winner === 'cpu'    ? t('game.over.loseSub') : '';
+	// ONLINE: подзаголовок — кто кого победил (своё имя/фото и соперник из matched).
+	if (this._online) {
+	  const myName = this._escapeHtml(this._onlineMyDisplayName());
+	  const oppName = this._escapeHtml(this._onlineOpponentName());
+	  sub = winner === 'player' ? t('online.over.win', { winner: myName, loser: oppName }) :
+			winner === 'cpu'    ? t('online.over.win', { winner: oppName, loser: myName }) :
+			t('online.over.draw', { a: myName, b: oppName });
+	}
+	const epiText = this._online ? '' :
 	  epaulettes === 1 ? t('game.over.epi1') :
 	  epaulettes === 2 ? t('game.over.epi2') :
 	  epaulettes === 3 ? t('game.over.epi3') : '';
     const epi = epiText ? `<div class="game-over__epi">${epiText}</div>` : '';
 	const quest = questRank ? `<div class="game-over__quest">${t('game.over.questDone', { rank: questRank })}</div>` : '';
 	if (this._online) points = 0;
-	const pts   = `<div class="game-over__points">${t('game.over.points', { n: points })}</div>`;
+	const pts   = this._online ? '' : `<div class="game-over__points">${t('game.over.points', { n: points })}</div>`;
 	const adBtn = this._online ? '' : `<button class="pause-btn pause-btn--ad" data-action="ad">${t('game.over.ad')}</button>`;
+	// ONLINE: без «ещё раз» (реванш требует подтверждения обоих — ready-check лобби);
+	// вместо неё — «вернуться в лобби». Реклама при выходе — в app (_returnToLobby/_exitToMenu).
+	const lobbyBtn = this._online ? `<button class="pause-btn" data-action="lobby">${t('game.over.lobby')}</button>` : '';
+	const replayBtn = this._online ? '' : `<button class="pause-btn" data-action="replay">${t('game.over.replay')}</button>`;
 
   let jokerHTML = '';
 
-  if (winner === 'player' && epaulettes > 0) {
+  if (winner === 'player' && epaulettes > 0 && !this._online) {
     const pogonEls = [];
     const st = (left, top, w, h) =>
       `position:absolute;left:${left};top:${top};width:${w};height:${h};` +
@@ -1361,7 +1378,7 @@ else                           this._jokerFrame('five');  // ничья
     else if (winner === 'cpu')    jokerSrc = ASSETS.jokerLose;
     else                          jokerSrc = ASSETS.jokerDraw;
 
-    const cpuHasToken = Progress.foolToken && Progress.foolToken.owner === 'cpu';
+    const cpuHasToken = !this._online && Progress.foolToken && Progress.foolToken.owner === 'cpu';
     const tokenHTML = cpuHasToken
       ? `<img class="fool-token fool-token--br" src="${ASSETS.foolToken}" alt="" draggable="false" style="height: calc(60px * var(--ui)); width: auto;">`
       : '';
@@ -1369,6 +1386,22 @@ else                           this._jokerFrame('five');  // ничья
     jokerHTML = jokerSrc
       ? `<div class="game-over__joker"><img src="${jokerSrc}" alt="">${tokenHTML}</div>`
       : '';
+  }
+
+  // ONLINE: слева не Джокер, а карточка соперника (бот — голова Джокера).
+  if (this._online) {
+    const opp = this._onlineOpponent || { name: 'BOT', bot: true };
+    const oppName = this._escapeHtml(this._onlineOpponentName());
+    let avatarHTML;
+    if (opp.bot) {
+      avatarHTML = `<img class="online-opp__avatar online-opp__avatar--bot" src="${ASSETS.jokerSetOk}" alt="">`;
+    } else if (opp.photo) {
+      avatarHTML = `<img class="online-opp__avatar" src="${this._escapeHtml(opp.photo)}" alt="">`;
+    } else {
+      const initials = this._escapeHtml((opp.name || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?');
+      avatarHTML = `<span class="online-opp__avatar online-opp__initials">${initials}</span>`;
+    }
+    jokerHTML = `<div class="game-over__joker online-over__joker"><div class="online-opp-card">${avatarHTML}<div class="online-opp__name">${oppName}</div></div></div>`;
   }
 
   // Баннер достижения — если открылось
@@ -1387,7 +1420,8 @@ else                           this._jokerFrame('five');  // ничья
         ${pts}
         ${quest}
         ${adBtn}
-		<button class="pause-btn" data-action="replay">${t('game.over.replay')}</button>
+        ${lobbyBtn}
+        ${replayBtn}
 		<button class="pause-btn pause-btn--danger" data-action="menu">${t('game.over.menu')}</button>
     </div>
   </div>`;
@@ -1472,7 +1506,7 @@ else                           this._jokerFrame('five');  // ничья
 
 
   this._resultsButtonsReadyAt = performance.now() + 400;
-	el.querySelector('[data-action="replay"]').addEventListener('click', async () => {
+	el.querySelector('[data-action="replay"]')?.addEventListener('click', async () => {
       if (performance.now() < this._resultsButtonsReadyAt) return;
 	  audio.playSfx('tap');
 	  if (this._goReplay) return;
@@ -1505,7 +1539,19 @@ else                           this._jokerFrame('five');  // ничья
 	  }
 	});
 
-el.querySelector('[data-action="ad"]').addEventListener('click', async () => {
+el.querySelector('[data-action="lobby"]')?.addEventListener('click', async () => {
+      if (performance.now() < this._resultsButtonsReadyAt) return;
+	  audio.playSfx('tap_up');
+	  if (this._goLobby) return;
+	  this._goLobby = true;
+	  if (this.app && typeof this.app._returnToLobby === 'function') {
+		this.app._returnToLobby();
+	  } else if (this.app && typeof this.app._playAgain === 'function') {
+		this.app._playAgain(this.mode);
+	  }
+	});
+
+el.querySelector('[data-action="ad"]')?.addEventListener('click', async () => {
   if (performance.now() < this._resultsButtonsReadyAt) return;
   audio.playSfx('tap');
   const btn = el.querySelector('[data-action="ad"]');
@@ -2106,9 +2152,39 @@ onResume() {
     if (!this._online || this._applyingOnline || actor !== 'player') return false;
     this._onlineLocked = true;
     this._busy = true;
+    if (payload.card) {
+      this._onlinePendingCard = this._onlineFindCard('player', payload.card);
+    }
     this._online.sendAction({ type, ...payload });
     this._updateButton?.();
     return true;
+  }
+
+  // Сервер отклонил ход: вернуть ожидавшую карту в руку (снять подъём).
+  _restoreOnlinePendingCard() {
+    const card = this._onlinePendingCard;
+    this._onlinePendingCard = null;
+    if (!card) return;
+    card.setPixelOffset(0, 0);
+    card.relayout(this.scene);
+    this.app.accordionPlayer?._applyZ?.();
+  }
+
+  _onlineOpponentName() {
+    const opp = this._onlineOpponent;
+    if (!opp) return t('menu.player');
+    return opp.bot ? t('online.botName') : (opp.name || t('menu.player'));
+  }
+
+  _onlineMyDisplayName() {
+    return this._onlineMyName || t('menu.player');
+  }
+
+  // Имена соперников приходят по сети (queue name) — в innerHTML только экранированно.
+  _escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[c]));
   }
 
   _onlineFindCard(actorLabel, code) {
@@ -2119,6 +2195,8 @@ onResume() {
   // Применить принятый сервером ход (свой — по эху, чужой приходит через decide()).
   _applyOnlineAction(action, actorLabel) {
     if (!action) return;
+    // Своё эхо: ожидавшая карта теперь летит с поднятой позиции — больше не «pending».
+    if (actorLabel === 'player') this._onlinePendingCard = null;
     // Снять блокировку перехвата: методы применения сами управляют _busy
     // (иначе _endRound после «взять» видит _busy и молча возвращается).
     this._busy = false;
@@ -2687,8 +2765,17 @@ _confirmSlot(slot) {
   this._clearSlotHighlights();
   card.el.classList.remove('kbd-focus');
   this._kbdFocusOnButton = false;
-  card.setPixelOffset(0, 0);
-  card.relayout(this.scene);
+  // ONLINE: не опускаем карту обратно в руку — ход уйдёт на сервер и карта
+  // полетит к столу после эха; иначе виден рывок «поднялась → упала → полетела».
+  // Поднятое положение (pixel offset из _selectCard) сохраняем до применения хода;
+  // при отклонении сервером карту вернёт _restoreOnlinePendingCard().
+  const onlinePending = this._online && !this._applyingOnline;
+  if (!onlinePending) {
+    card.setPixelOffset(0, 0);
+    card.relayout(this.scene);
+  } else {
+    card.setZIndex(700);
+  }
 
   const r = this.round;
   if (slot.kind === 'def') {
@@ -2946,6 +3033,49 @@ _setupAIMessage() {
   el.id = 'ai-message';
   document.body.appendChild(el);
   this.aiMessageEl = el;
+
+  // ONLINE: вместо Джокера и его облачка — карточка соперника
+  // (аватар + имя + статус хода) на том же месте и примерно тех же размеров.
+  if (this._online) {
+    this.joker.hide();
+    el.classList.add('ai-message--online');
+    const opp = this._onlineOpponent || { name: 'BOT', bot: true };
+    if (opp.bot) {
+      const img = document.createElement('img');
+      img.className = 'online-opp__avatar online-opp__avatar--bot';
+      img.src = ASSETS.jokerSetOk;   // голова Джокера — аватар тренировочного бота
+      img.alt = '';
+      img.draggable = false;
+      el.appendChild(img);
+    } else if (opp.photo) {
+      const img = document.createElement('img');
+      img.className = 'online-opp__avatar';
+      img.src = opp.photo;
+      img.alt = '';
+      img.draggable = false;
+      img.onerror = () => img.remove();
+      el.appendChild(img);
+    } else {
+      const span = document.createElement('span');
+      span.className = 'online-opp__avatar online-opp__initials';
+      const nm = opp.name || t('menu.player');
+      span.textContent = nm.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+      el.appendChild(span);
+    }
+    const meta = document.createElement('span');
+    meta.className = 'online-opp__meta';
+    const nameEl = document.createElement('span');
+    nameEl.className = 'online-opp__name';
+    nameEl.textContent = this._onlineOpponentName();
+    const statusEl = document.createElement('span');
+    statusEl.className = 'online-opp__status';
+    statusEl.dataset.oppStatus = '';
+    statusEl.textContent = '…';
+    meta.appendChild(nameEl);
+    meta.appendChild(statusEl);
+    el.appendChild(meta);
+  }
+
   this._repositionActionButton();
 }
 
@@ -3066,6 +3196,7 @@ _repositionActionButton() {
   }
 
 _jokerFrame(name) {
+  if (this._online) return;   // в онлайне Джокера нет — карточка соперника
   if (!this.joker) return;
   if (this._jokerFrameName === name) return;
   this._jokerFrameName = name;
@@ -3075,6 +3206,17 @@ _jokerFrame(name) {
   _updateAIMessage() {
     if (!this.aiMessageEl) return;
     const r = this.round;
+
+    // ONLINE: облачка нет — только статус соперника на его карточке.
+    if (this._online) {
+      const statusEl = this.aiMessageEl.querySelector('[data-opp-status]');
+      if (statusEl) {
+        statusEl.textContent = r.move === 'cpu' && r.phase !== 'END'
+          ? t('online.oppThinking')
+          : t('game.ai.yourTurn');
+      }
+      return;
+    }
     let text = '...';
     if (this._aiMessageOverride) {
       const overrideKeys = {

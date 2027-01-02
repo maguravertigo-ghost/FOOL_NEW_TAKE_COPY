@@ -32,6 +32,7 @@ import { Progress, saveProgress, addStylePoints,
            giveFirstRunGift, GIFT_ITEMS } from './game/progress.js';
 import { showMessage, showConfirm } from './ui/message_overlay.js';
 import { CoinToss } from './ui/coin_toss.js';
+import { OnlineLobby } from './ui/online_lobby.js';
 import { clearCache } from './game/card_cache.js';
 import { t } from './i18n/index.js';
 import { Tutorial } from './ui/tutorial.js';
@@ -136,6 +137,9 @@ class App {
       }
       // 1.5. Туториал открыт — не реагируем, туториал сам ловит Escape
       if (document.querySelector('.tutorial-overlay')) return;
+
+      // 1.6. Лобби открыто — своя обработка Escape внутри лобби
+      if (this.onlineLobby?.isOpen) return;
 	  
       // 2. Оверлей меню
       if (this.menu && this.menu._activeOverlay) {
@@ -185,7 +189,7 @@ class App {
 
     this.menu = new MainMenu({
       onStartGame: (mode) => this._startGameFromMenu(mode),
-      onStartOnline: () => this._startOnlineGame(),
+      onStartOnline: () => this._openLobby(),
       onAdOpen: () => this.pauseForAd(),
       onAdClose: () => this.resumeFromAd(),
       fade: this.fade,
@@ -331,6 +335,7 @@ class App {
       if (document.getElementById('game-over') ||
           document.querySelector('.msg-overlay') ||
           document.querySelector('.tutorial-overlay') ||
+          this.onlineLobby?.isOpen ||
           document.querySelector('.loading-overlay') ||
           document.getElementById('pause-overlay')?.style.display === 'flex') return;
 
@@ -877,7 +882,7 @@ async _startGameFromMenu(mode) {
 
   // Онлайн-матч: сервер подбирает соперника (человек из очереди или бот),
   // монетка и колода — серверные; никакой рекламы и наград за матч.
-  async _startOnlineGame() {
+  async _startOnlineGame({ bot = false } = {}) {
     if (this._transitioning) return;
     this._transitioning = true;
     this._sessionReady = false;
@@ -890,20 +895,23 @@ async _startGameFromMenu(mode) {
 
       await this.fade.toBlack(380);
 
-      let giftJustGiven = false;
-      if (!Progress.giftGiven) {
-        giftJustGiven = giveFirstRunGift();
-        if (giftJustGiven) this._applyGiftStyles();
-      }
+      // Онлайн-матч: без обучения и диалога подарка — игрок пришёл играть по сети,
+      // а не проходить вводные экраны. Подарок/обучение встретят в первом офлайн-матче.
 
       await warmUpDeckDecoded(Card.defaultCardStyle, Card.defaultSuitStyle);
 
-      const name = ysdk.player?.name || t('menu.player');
+      // Имя/фото для карточки соперника и окна результатов (VK — из профиля игрока).
+      let profile = ysdk.player || null;
+      if (!profile?.name && typeof ysdk.refreshPlayer === 'function') {
+        try { profile = await ysdk.refreshPlayer(); } catch { /* noop */ }
+      }
+      const name = profile?.name || ysdk.player?.name || t('menu.player');
+      const myPhoto = profile?.photo || ysdk.player?.photo || null;
       const client = new OnlineClient();
       const loadingEl = showLoadingOverlay(t('online.waiting'));
       let matched;
       try {
-        matched = await client.connectAndQueue(name, { timeoutMs: 30000 });
+        matched = await client.connectAndQueue(name, { timeoutMs: 30000, bot });
       } catch (err) {
         console.warn('[app] online connect failed:', err);
         client.close();
@@ -921,16 +929,19 @@ async _startGameFromMenu(mode) {
 
       await this.fade.toClear(650);
 
-      if (giftJustGiven) {
-        await this._showGiftDialog();
-      }
-
       this.scene.forceMeasure();
       this.session = new GameSession(this, {
         skipAnimation: this.tuner.skipAnimation,
         translateMode: true, // онлайн пока тестируем в переводном режиме
         firstMove: matched.firstAttacker === matched.you ? 'player' : 'cpu',
-        online: { client, deckCards: matched.deckCards, you: matched.you },
+        online: {
+          client,
+          deckCards: matched.deckCards,
+          you: matched.you,
+          opponent: matched.opponent,
+          myName: name,
+          myPhoto,
+        },
       });
 
       setAchievementTimerState({ inGame: true });
@@ -945,14 +956,81 @@ async _startGameFromMenu(mode) {
     }
   }
 
+  // ---- Онлайн-лобби -------------------------------------------------
+  _openLobby() {
+    if (!this.onlineLobby) {
+      this.onlineLobby = new OnlineLobby({
+        onPlayRandom: () => this._startOnlineGame(),
+        onPlayBot: () => this._startOnlineGame({ bot: true }),
+        onInviteFriend: () => this._inviteFriend(),
+      });
+    }
+    this.onlineLobby.show();
+  }
+
+  async _inviteFriend() {
+    if (!ysdk.sdk) {
+      showMessage(t('share.unavailable'), { title: t('menu.share') });
+      return;
+    }
+    const res = await ysdk.showInviteBox({
+      message: t('share.inviteMessage'),
+      requestKey: `lobby-invite-${Date.now().toString(36)}`,
+    });
+    if (res?.success) {
+      showMessage(t('share.sent'), { title: t('menu.share') });
+    } else if (res?.error) {
+      console.info('[app] invite cancelled/failed', res.error?.error_msg || res.error);
+    }
+  }
+
+  // Кнопка «В лобби» в окне результатов онлайн-матча: реклама, как при выходе
+  // из обычного матча, затем главное меню + открытое лобби.
+  async _returnToLobby() {
+    if (this._transitioning) return;
+    setAchievementTimerState({ inGame: false });
+    this._transitioning = true;
+    this._sessionReady = false;
+
+    this.pauseOverlay.hide();
+    this._paused = false;
+    audio.resumeAllSfx();
+    audio.resumeMusic();
+    ysdk.gameplayStop();
+
+    const goEl = document.getElementById('game-over');
+    if (goEl) goEl.remove();
+
+    try {
+      await this.fade.toBlack(420);
+      await this.maybeShowAd();
+
+      this._cleanupGame();
+      this._lastWasOnline = false;
+      this.hud.setHidden(true);
+      if (this.settingsBtn) this.settingsBtn.style.display = 'none';
+
+      this.menu.show();
+      await sleep(50);
+      await this.fade.toClear(650);
+      this._openLobby();
+    } catch (err) {
+      console.error('[app] return to lobby failed:', err);
+      await this.fade.toClear(400);
+    } finally {
+      this._transitioning = false;
+    }
+  }
+
   async _playAgain(mode) {
     const m = mode || this._lastMode || 'perevodnoy';
     const go = document.getElementById('game-over');
     if (go) go.remove();
 
-    // Онлайн-матч: «ещё раз» — снова в очередь, без рекламы между матчами.
+    // Онлайн-матч: «ещё раз» — снова в очередь, но с рекламой, как офлайн.
     if (this._lastWasOnline) {
       await this.fade.toBlack(320);
+      await this.maybeShowAd();
       return this._startOnlineGame();
     }
 
@@ -991,9 +1069,11 @@ async _startGameFromMenu(mode) {
     if (goEl) goEl.remove();
 
     try {
-      // 1. Чёрный экран → реклама → тик подарка на чёрном
+      // 1. Чёрный экран → реклама → тик подарка на чёрном.
+      // Онлайн: рекламу не показываем при выходе посреди матча, но показываем
+      // при выходе из окна результатов — как в обычном режиме.
       await this.fade.toBlack(420);
-      if (!this._lastWasOnline) await this.maybeShowAd();
+      if (!this._lastWasOnline || hadGameOver) await this.maybeShowAd();
       if (!this._lastWasOnline && hadGameOver && this.session && this.session._decayTempItems) {
         await this.session._decayTempItems();
       }

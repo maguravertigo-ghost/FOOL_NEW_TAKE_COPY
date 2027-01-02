@@ -68,7 +68,7 @@ export class OnlineClient {
    * Резолвится welcome-снапшотом комнаты:
    * {you, room, opponent, deckCards, firstAttacker, welcome}
    */
-  async connectAndQueue(name, { timeoutMs = 30000 } = {}) {
+  async connectAndQueue(name, { timeoutMs = 30000, bot = false } = {}) {
     return new Promise((resolve, reject) => {
       let settled = false;
       const fail = (err) => {
@@ -112,7 +112,8 @@ export class OnlineClient {
       };
 
       queueWs = new WebSocket(
-        `${ONLINE_WS_BASE}?queue=1&name=${encodeURIComponent(name || 'Player')}`,
+        `${ONLINE_WS_BASE}?queue=1&name=${encodeURIComponent(name || 'Player')}`
+        + (bot ? '&bot=1' : ''),
       );
       this.ws = queueWs;
       queueWs.onmessage = (ev) => {

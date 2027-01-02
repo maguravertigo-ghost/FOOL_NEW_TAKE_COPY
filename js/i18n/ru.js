@@ -18,7 +18,7 @@ export const RU = {
   'menu.fullscreen':      'На весь экран',
   'menu.player':          'Игрок',
   'menu.share':           'ПОДЕЛИТЬСЯ',
-  'menu.online':          'ИГРАТЬ ОНЛАЙН',
+  'menu.online':          'ОНЛАЙН',
   'menu.author':          'segurakaa',
 
   // ---- Language overlay ----
@@ -282,6 +282,23 @@ export const RU = {
   'online.waiting':       'Поиск соперника…',
   'online.error':         'Не удалось подключиться к серверу. Попробуйте позже.',
   'online.disconnected':  'Соединение с сервером прервано. Матч остановлен — вернитесь в меню.',
+  'online.botName':       'Тренировочный бот',
+  'online.oppThinking':   'Соперник думает…',
+  'online.over.win':      '{winner} победил игрока {loser}!',
+  'online.over.draw':     'Ничья: {a} — {b}',
+  'online.lobby.title':        'ИГРА ПО СЕТИ',
+  'online.lobby.tabRandom':    'Случайный соперник',
+  'online.lobby.tabFriends':   'Друзья',
+  'online.lobby.randomDesc':   'Сервер подберёт соперника из очереди. Если людей сейчас нет — через несколько секунд матч начнётся против тренировочного бота.',
+  'online.lobby.findOpponent': 'НАЙТИ СОПЕРНИКА',
+  'online.lobby.botDesc':      'Всегда в лобби и готов сразу: партия против серверного бота (онлайн-матч без наград).',
+  'online.lobby.playBot':      'ИГРАТЬ С БОТОМ',
+  'online.lobby.friendsLoading':   'Загружаем список друзей…',
+  'online.lobby.friendsEmpty':     'Пока никто из ваших друзей не играл в эту игру. Пригласите друзей — они появятся здесь.',
+  'online.lobby.friendsUnavailable': 'Список друзей недоступен на этой платформе.',
+  'online.lobby.inviteFriend':     'ПРИГЛАСИТЬ ДРУГА',
+  'online.lobby.challengeSoon':    'Вызовы друзей и подтверждение готовности двух игроков появятся в следующем обновлении лобби.',
+  'game.over.lobby':      'ВЕРНУТЬСЯ В ЛОББИ',
 
   // ---- Auth ----
   'auth.button':          'ВОЙТИ',

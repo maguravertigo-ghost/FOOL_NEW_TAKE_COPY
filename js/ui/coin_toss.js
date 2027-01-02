@@ -70,9 +70,11 @@ export class CoinToss {
     if (this._cancelled) return result;
 
     await this._flyToCorner(result);
+    // Сразу фиксируем угол: ресайз (F11) во время _fadeStripOut не должен
+    // уводить приземлившуюся монету обратно в центр сцены.
+    this._cornerSide = result;
+    this._positionInCorner(result);
     await this._fadeStripOut(400);
-
-	this._cornerSide = result;
 
     this._layerEl.style.pointerEvents = 'none';
     return result;
@@ -99,8 +101,9 @@ export class CoinToss {
     if (this._cancelled) return;
 
     await this._flyTokenToCorner(token.owner);
-	
+
 	this._cornerSide = token.owner;
+	this._positionInCorner(token.owner);
 	
     this._layerEl.style.pointerEvents = 'none';
   }
@@ -343,6 +346,10 @@ export class CoinToss {
         if (p >= 1) {
           this._flying = false;
           this._flyState = null;
+          // Приземлились: сразу запоминаем угол, чтобы ресайз после полёта
+          // (до любых await в вызывающем коде) не центрировал монету.
+          this._cornerSide = side;
+          this._positionInCorner(side);
           return resolve();
         }
         requestAnimationFrame(tick);
