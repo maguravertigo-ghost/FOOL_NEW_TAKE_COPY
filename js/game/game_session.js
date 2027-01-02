@@ -137,6 +137,10 @@ export class GameSession {
 
     // статистика для погон/квестов
     this._playerLastPlays = [];
+    // Ранги атакующих выбросов текущего раунда при пустой колоде — по ним
+    // онлайн определяется факт «погон»: победитель выбросил последние карты
+    // одного ранга вручную, через сервер (кнопки финиша в онлайне нет).
+    this._roundThrows = { player: [], cpu: [] };
 	
 	this.ready = false;
 
@@ -767,6 +771,7 @@ _showTrumpSuitIcon() {
     r.anyBeaten = false;
     r.dumpLimit = null;
 	this._playerLastPlays = [];   // цепочка ходов считается только внутри раунда
+	this._roundThrows = { player: [], cpu: [] };
 	this._clearKbdFocus?.();
 
 	this._finishedViaPogony = false;
@@ -1323,18 +1328,24 @@ else                           this._jokerFrame('five');  // ничья
 				  winner === 'cpu'    ? t('game.over.lose') : t('game.over.draw');
 	let sub = winner === 'player' ? t('game.over.winSub') :
 			  winner === 'cpu'    ? t('game.over.loseSub') : '';
-	// ONLINE: подзаголовок — кто кого победил (своё имя/фото и соперник из matched).
-	if (this._online) {
-	  const myName = this._escapeHtml(this._onlineMyDisplayName());
-	  const oppName = this._escapeHtml(this._onlineOpponentName());
-	  sub = winner === 'player' ? t('online.over.win', { winner: myName, loser: oppName }) :
-			winner === 'cpu'    ? t('online.over.win', { winner: oppName, loser: myName }) :
-			t('online.over.draw', { a: myName, b: oppName });
+	// ONLINE: вместо подзаговора — строки игроков под заголовком (ниже, overPlayersHTML).
+	if (this._online) sub = '';
+
+	// Погоны: чистый текст без глифов. Число погон — сколько последних карт
+	// одного ранга выбросил победитель (офлайн — кнопка ПОГОНЫ, онлайн — вручную).
+	let onlinePogony = 0;
+	if (this._online && winner !== 'draw') {
+	  const th = this._roundThrows?.[winner === 'player' ? 'player' : 'cpu'] || [];
+	  if (th.length > 0 && th.every((rk) => rk === th[0])) onlinePogony = th.length;
 	}
-	const epiText = this._online ? '' :
-	  epaulettes === 1 ? t('game.over.epi1') :
-	  epaulettes === 2 ? t('game.over.epi2') :
-	  epaulettes === 3 ? t('game.over.epi3') : '';
+	const epiCount = this._online ? onlinePogony
+	  : (winner === 'player' && this._finishedViaPogony ? (this._finishedHandCount || epaulettes) : epaulettes);
+	const epiText =
+	  epiCount === 1 ? t('game.over.epi1') :
+	  epiCount === 2 ? t('game.over.epi2') :
+	  epiCount === 3 ? t('game.over.epi3') :
+	  epiCount >= 4 ? t('game.over.epi4') : '';
+	const epiLevel = Math.min(epiCount, 3);
     const epi = epiText ? `<div class="game-over__epi">${epiText}</div>` : '';
 	const quest = questRank ? `<div class="game-over__quest">${t('game.over.questDone', { rank: questRank })}</div>` : '';
 	if (this._online) points = 0;
@@ -1347,20 +1358,20 @@ else                           this._jokerFrame('five');  // ничья
 
   let jokerHTML = '';
 
-  if (winner === 'player' && epaulettes > 0 && !this._online) {
+  if (epiLevel > 0) {   // победитель закончил погонами — Джокер слева в погонах (и офлайн, и онлайн)
     const pogonEls = [];
     const st = (left, top, w, h) =>
       `position:absolute;left:${left};top:${top};width:${w};height:${h};` +
       `pointer-events:none;user-select:none;object-fit:contain;` +
       `animation:pogon-glow 1.8s ease-in-out infinite;`;
 
-    if (epaulettes >= 1) pogonEls.push(
+    if (epiLevel >= 1) pogonEls.push(
       `<img src="${ASSETS.pogon}" alt="" draggable="false" style="${st('19.78%','49.28%','14.67%','9.25%')}">`
     );
-    if (epaulettes >= 2) pogonEls.push(
+    if (epiLevel >= 2) pogonEls.push(
       `<img src="${ASSETS.pogon}" alt="" draggable="false" style="${st('65.71%','49.28%','14.67%','9.25%')}">`
     );
-    if (epaulettes >= 3) pogonEls.push(
+    if (epiLevel >= 3) pogonEls.push(
       `<img src="${ASSETS.galstuk}" alt="" draggable="false" style="${st('47.05%','59.33%','7.02%','20.10%')}">`
     );
 
@@ -1388,22 +1399,6 @@ else                           this._jokerFrame('five');  // ничья
       : '';
   }
 
-  // ONLINE: слева не Джокер, а карточка соперника (бот — голова Джокера).
-  if (this._online) {
-    const opp = this._onlineOpponent || { name: 'BOT', bot: true };
-    const oppName = this._escapeHtml(this._onlineOpponentName());
-    let avatarHTML;
-    if (opp.bot) {
-      avatarHTML = `<img class="online-opp__avatar online-opp__avatar--bot" src="${ASSETS.jokerSetOk}" alt="">`;
-    } else if (opp.photo) {
-      avatarHTML = `<img class="online-opp__avatar" src="${this._escapeHtml(opp.photo)}" alt="">`;
-    } else {
-      const initials = this._escapeHtml((opp.name || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?');
-      avatarHTML = `<span class="online-opp__avatar online-opp__initials">${initials}</span>`;
-    }
-    jokerHTML = `<div class="game-over__joker online-over__joker"><div class="online-opp-card">${avatarHTML}<div class="online-opp__name">${oppName}</div></div></div>`;
-  }
-
   // Баннер достижения — если открылось
   let achBannerHTML = '';
   let achBannerNode = null;
@@ -1411,11 +1406,40 @@ else                           this._jokerFrame('five');  // ничья
     achBannerNode = createAchievementBannerGroup(newlyUnlocked);
   }
 
+  // ONLINE: строки игроков без рамок, вертикальным списком под заголовком:
+  // победитель (кружок + имя) / средняя строка / второй игрок / задел под рейтинг.
+  // Рейтинг пока не считается (матчи с ботом его не меняют в принципе) — заглушка «—».
+  let overPlayersHTML = '';
+  if (this._online) {
+    const myName = this._escapeHtml(this._onlineMyDisplayName());
+    const oppName = this._escapeHtml(this._onlineOpponentName());
+    const opp = this._onlineOpponent || { name: 'BOT', bot: true };
+    const initials = (nm) => this._escapeHtml(String(nm || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?');
+    const myAvatar = this._onlineMyPhoto
+      ? `<img class="over-player__avatar" src="${this._escapeHtml(this._onlineMyPhoto)}" alt="">`
+      : `<span class="over-player__avatar">${initials(this._onlineMyDisplayName())}</span>`;
+    let oppAvatar;
+    if (opp.bot) oppAvatar = `<img class="over-player__avatar" src="${ASSETS.jokerFaceSmiling}" alt="">`;
+    else if (opp.photo) oppAvatar = `<img class="over-player__avatar" src="${this._escapeHtml(opp.photo)}" alt="">`;
+    else oppAvatar = `<span class="over-player__avatar">${initials(opp.name)}</span>`;
+    const row = (avatar, name) => `<div class="over-player">${avatar}<span class="over-player__name">${name}</span></div>`;
+    const myRow = row(myAvatar, myName);
+    const oppRow = row(oppAvatar, oppName);
+    const mid = (key) => `<div class="online-over__mid">${t(key)}</div>`;
+    const rowsHTML = winner === 'player'
+      ? myRow + mid('online.over.wonAgainst') + oppRow
+      : winner === 'cpu'
+        ? oppRow + mid('online.over.wonAgainst') + myRow
+        : myRow + mid('online.over.drawAgainst') + oppRow;
+    overPlayersHTML = `<div class="online-over__players">${rowsHTML}<div class="online-over__rating">${t('online.over.rating', { n: '—' })}</div></div>`;
+  }
+
   el.innerHTML = `<div class="game-over__box">
     ${jokerHTML}
     <div class="game-over__content">
       <div class="game-over__title">${title}</div>
       <div class="game-over__sub">${sub}</div>
+      ${overPlayersHTML}
         ${epi}
         ${pts}
         ${quest}
@@ -1887,6 +1911,7 @@ el.querySelector('[data-action="ad"]')?.addEventListener('click', async () => {
     console.log(`[${byWho}] attack ${card.data.rank}${card.data.suit}  slot=${idx}`);
 	
 	if (byWho === 'player') this._playerLastPlays.push({ card, type: 'atk' });
+    if (this._totalRemaining() === 0) this._roundThrows?.[byWho]?.push(card.data.rank);
 
     // Проверка завершения здесь НЕ выполняется: защитник ещё должен
     // отбиться или взять. Конец определяется в _playDefenseCard
@@ -2942,6 +2967,7 @@ _confirmSlot(slot) {
   }
   
   async _playFinishMove(side, kind) {
+    if (this._online) return;   // онлайн: только ручные ходы через сервер
     const r = this.round;
     const acc = side === 'player' ? this.app.accordionPlayer : this.app.accordionCpu;
     
@@ -3043,7 +3069,7 @@ _setupAIMessage() {
     if (opp.bot) {
       const img = document.createElement('img');
       img.className = 'online-opp__avatar online-opp__avatar--bot';
-      img.src = ASSETS.jokerSetOk;   // голова Джокера — аватар тренировочного бота
+      img.src = ASSETS.jokerFaceSmiling;   // лицо Джокера — аватар тренировочного бота
       img.alt = '';
       img.draggable = false;
       el.appendChild(img);
@@ -3166,7 +3192,11 @@ _repositionActionButton() {
     let label, enabled = false, state = 'wait';
 
 	if (r.move === 'player' && r.phase === 'A_START') {
-	  const finish = this._checkFinishMoves('player');
+	  let finish = this._checkFinishMoves('player');
+	  // ONLINE: финишных кнопок «ВСЁ»/«ПОГОНЫ!» нет — игрок ходит сам, сервер
+	  // проверяет каждый ход. «Погоны» в онлайне — просто ручной выброс
+	  // последних карт одного ранга (факт фиксируется по _roundThrows).
+	  if (this._online) finish = null;
 	  if (finish === 'pogony') {
 		label = t('game.btn.pogony'); enabled = true; state = 'pogony';
 	  } else if (finish === 'vsyo') {
@@ -3311,6 +3341,7 @@ _jokerFrame(name) {
 	audio.playSfx('button_click');
 
 	if (st === 'pogony' || st === 'vsyo') {
+	  if (this._online) return;   // в онлайне финишный автоподброс запрещён (см. _updateButton)
 	  this._playFinishMove('player', st);
 	  return;
 	}

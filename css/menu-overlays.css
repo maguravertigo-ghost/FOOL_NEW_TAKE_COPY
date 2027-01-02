@@ -723,53 +723,118 @@ body.is-mobile .mm-credits__title {
   line-height: 1.4;
 }
 
-/* Карточка соперника вместо облачка Джокера (онлайн-матч) */
+/* Карточка соперника вместо облачка Джокера (онлайн-матч, по макету):
+   круглый аватар сверху по центру, под ним серая полоса с именем,
+   ниже — белый прямоугольник с чёрным контуром и статусом хода. */
 #ai-message.ai-message--online {
-  gap: calc(10px * var(--ui));
-  justify-content: flex-start;
-  text-align: left;
-  background: rgba(20,24,30,0.92);
-  border: 2px solid rgba(255,255,255,0.25);
-  border-radius: calc(12px * var(--ui));
+  flex-direction: column;
+  justify-content: flex-end !important;   /* перебивает inline-центр из _repositionActionButton */
+  gap: calc(6px * var(--ui));
+  background: transparent;
+  border: none;
+  border-radius: 0;
   color: #fff;
   text-shadow: none;
   word-break: normal;
+  overflow: visible;
 }
-.online-opp__avatar {
+#ai-message.ai-message--online .online-opp__avatar {
+  position: absolute;
+  top: calc(-36px * var(--ui));
+  left: 50%;
+  transform: translateX(-50%);
   flex: 0 0 auto;
-  width: calc(44px * var(--ui));
-  height: calc(44px * var(--ui));
+  width: calc(72px * var(--ui));
+  height: calc(72px * var(--ui));
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid rgba(255,255,255,0.4);
-  background: #2a2f36;
+  border: 3px solid #20242b;
+  background: #9aa0a8;
+  box-shadow: 0 calc(3px * var(--ui)) calc(8px * var(--ui)) rgba(0,0,0,0.4);
 }
-.online-opp__avatar--bot { object-position: top center; }
-.online-opp__initials {
+#ai-message.ai-message--online .online-opp__avatar--bot { object-position: top center; }
+#ai-message.ai-message--online .online-opp__initials {
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
+  color: #fff;
 }
-.online-opp__meta { display: flex; flex-direction: column; min-width: 0; }
+.online-opp__meta {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px * var(--ui));
+  width: 100%;
+  min-width: 0;
+}
 .online-opp__name {
+  background: #5d626b;
+  color: #fff;
+  text-align: center;
   font-weight: 700;
+  font-size: 0.92em;
+  border-radius: calc(8px * var(--ui));
+  padding: calc(4px * var(--ui)) calc(8px * var(--ui));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.online-opp__status { font-size: 0.78em; color: #bbb; }
+.online-opp__status {
+  background: #fff;
+  color: #111;
+  border: 2px solid #111;
+  border-radius: calc(10px * var(--ui));
+  text-align: center;
+  font-weight: 700;
+  padding: calc(6px * var(--ui)) calc(8px * var(--ui));
+}
 
-/* Онлайн-окно результатов: карточка соперника слева вместо Джокера */
-.online-over__joker { display: flex; align-items: center; justify-content: center; }
-.online-opp-card {
+/* Онлайн-окно результатов: строки игроков без рамок вертикальным списком */
+.online-over__players {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: calc(10px * var(--ui));
-  color: #fff;
-  text-align: center;
+  gap: calc(8px * var(--ui));
+  width: min(100%, calc(360px * var(--ui)));
+  margin: calc(6px * var(--ui)) 0;
+  text-align: left;
 }
-.online-opp-card .online-opp__avatar { width: calc(96px * var(--ui)); height: calc(96px * var(--ui)); }
-.online-opp-card .online-opp__name { font-size: calc(20px * var(--ui)); }
-
+.over-player {
+  display: flex;
+  align-items: center;
+  gap: calc(12px * var(--ui));
+}
+.over-player__avatar {
+  flex: 0 0 auto;
+  width: calc(52px * var(--ui));
+  height: calc(52px * var(--ui));
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255,255,255,0.35);
+  background: #2a2f36;
+}
+span.over-player__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: calc(19px * var(--ui));
+}
+.over-player__name {
+  color: #fff;
+  font-weight: 700;
+  font-size: calc(20px * var(--ui));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.online-over__mid {
+  color: #bbb;
+  font-size: calc(15px * var(--ui));
+  padding-left: calc(64px * var(--ui));
+}
+.online-over__rating {
+  color: #999;
+  font-size: calc(15px * var(--ui));
+  padding-left: calc(64px * var(--ui));
+}
